@@ -1,0 +1,1006 @@
+﻿.transport-page {
+  --transport-green: #145b42;
+  --transport-dark: #103d30;
+  --transport-saffron: #e99b35;
+  --transport-ivory: #fffaf0;
+  background: #fffaf0;
+  color: #183b30;
+  min-height: 100vh;
+}
+
+.transport-page * {
+  box-sizing: border-box;
+}
+
+.transport-hero {
+  min-height: 510px;
+  padding: 85px max(7%, calc((100% - 1200px) / 2));
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  gap: 55px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #103d30, #176247 65%, #287b5a);
+  color: white;
+}
+
+.transport-hero-content {
+  max-width: 650px;
+}
+
+.transport-eyebrow,
+.transport-section-heading > span,
+.transport-agency-content > span,
+.transport-bottom-cta > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #e9aa4b;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.transport-hero h1 {
+  margin: 22px 0 18px;
+  font-size: clamp(38px, 5vw, 65px);
+  line-height: 1.1;
+  letter-spacing: -2px;
+}
+
+.transport-hero h1 span {
+  color: #f4b54f;
+}
+
+.transport-hero-content > p {
+  max-width: 540px;
+  color: #e0eee6;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.transport-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-top: 30px;
+}
+
+.transport-primary-btn,
+.transport-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 23px;
+  border-radius: 10px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.transport-primary-btn {
+  background: #eaa13d;
+  color: #173c2d;
+}
+
+.transport-secondary-btn {
+  border: 1px solid #c3dfcf;
+  color: white;
+}
+
+.transport-primary-btn:hover,
+.transport-secondary-btn:hover {
+  transform: translateY(-3px);
+}
+
+.transport-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 25px;
+  margin-top: 34px;
+  color: #e1eee6;
+  font-size: 13px;
+}
+
+.transport-trust-row span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.transport-hero-art {
+  min-height: 340px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.transport-art-circle {
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #f5b24b;
+  background: radial-gradient(circle, #f6e7c7 0%, #e8b75f 100%);
+  box-shadow: 0 25px 80px #09291d80;
+}
+
+.transport-art-circle svg {
+  color: #145b42;
+}
+
+.transport-floating-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 13px;
+  background: white;
+  color: #145b42;
+  font-weight: 750;
+  box-shadow: 0 12px 35px #09291d40;
+}
+
+.transport-float-one {
+  top: 38px;
+  right: 0;
+}
+
+.transport-float-two {
+  bottom: 65px;
+  left: 0;
+}
+
+.transport-art-caption {
+  position: absolute;
+  bottom: 8px;
+  color: #d9eade;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-container {
+  width: min(1120px, 88%);
+  margin: auto;
+}
+
+.transport-services {
+  padding-top: 82px;
+  padding-bottom: 82px;
+}
+
+.transport-section-heading {
+  text-align: center;
+  margin-bottom: 38px;
+}
+
+.transport-section-heading h2 {
+  color: #174b37;
+  font-size: clamp(27px, 3.5vw, 39px);
+  margin: 12px 0;
+}
+
+.transport-section-heading p {
+  color: #718078;
+  margin: 0;
+  font-size: 15px;
+}
+
+.transport-service-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.transport-service-card {
+  padding: 27px 23px;
+  border-radius: 19px;
+  background: white;
+  border: 1px solid #e9eee7;
+  box-shadow: 0 8px 28px #174b370c;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+
+.transport-service-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 16px 35px #174b3718;
+}
+
+.transport-service-icon {
+  width: 57px;
+  height: 57px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  margin-bottom: 22px;
+}
+
+.transport-service-card.green .transport-service-icon {
+  color: #176348;
+  background: #e2f3e9;
+}
+
+.transport-service-card.orange .transport-service-icon {
+  color: #c57b20;
+  background: #fff0d8;
+}
+
+.transport-service-card.purple .transport-service-icon {
+  color: #7753a5;
+  background: #f0e9fb;
+}
+
+.transport-service-card.blue .transport-service-icon {
+  color: #3478a9;
+  background: #e5f1fa;
+}
+
+.transport-service-tag {
+  color: #a47b3e;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.transport-service-card h3 {
+  margin: 11px 0 9px;
+  font-size: 20px;
+  color: #174b37;
+}
+
+.transport-service-card p {
+  min-height: 66px;
+  color: #77847d;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.transport-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: #176348;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.transport-benefits {
+  padding: 72px 0;
+  background: #edf5ed;
+}
+
+.transport-benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.transport-benefit {
+  padding: 25px;
+  text-align: center;
+}
+
+.transport-benefit > svg {
+  color: #d18c2d;
+}
+
+.transport-benefit h3 {
+  color: #174b37;
+  margin: 15px 0 9px;
+}
+
+.transport-benefit p {
+  color: #718078;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.transport-agency {
+  margin-top: 82px;
+  margin-bottom: 82px;
+  padding: 48px 55px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #174d38, #246d4d);
+  color: white;
+  overflow: hidden;
+}
+
+.transport-agency-content {
+  max-width: 650px;
+}
+
+.transport-agency-content h2 {
+  font-size: clamp(27px, 3.5vw, 38px);
+  margin: 14px 0;
+}
+
+.transport-agency-content p {
+  color: #e0eee6;
+  line-height: 1.8;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.transport-agency-content small {
+  display: block;
+  margin-top: 13px;
+  color: #d4e4d9;
+  font-size: 11px;
+}
+
+.transport-agency-art {
+  min-width: 175px;
+  width: 175px;
+  height: 175px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #f2b44f;
+  border-radius: 50%;
+  background: #ffffff16;
+}
+
+.transport-agency-art svg:last-child {
+  position: absolute;
+  bottom: 23px;
+  right: 12px;
+  color: white;
+}
+
+.transport-routes {
+  padding-bottom: 82px;
+}
+
+.transport-route-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 17px;
+}
+
+.transport-route-card {
+  padding: 22px;
+  border: 1px solid #e8eee7;
+  border-radius: 15px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 5px 20px #174b3709;
+}
+
+.transport-route-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #e5f3e9;
+  color: #176348;
+}
+
+.transport-route-cities {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #174b37;
+  font-size: 17px;
+}
+
+.transport-route-cities svg {
+  color: #d18c2d;
+}
+
+.transport-route-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: #78857d;
+  font-size: 12px;
+}
+
+.transport-route-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.transport-bottom-cta {
+  padding: 48px max(7%, calc((100% - 1120px) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  background: #f3ead7;
+}
+
+.transport-bottom-cta h2 {
+  margin: 12px 0 8px;
+  color: #174b37;
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.transport-bottom-cta p {
+  color: #718078;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .transport-hero {
+    grid-template-columns: 1fr;
+    padding: 65px 7%;
+    text-align: center;
+  }
+
+  .transport-hero-content {
+    margin: auto;
+  }
+
+  .transport-hero-content > p {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .transport-hero-actions,
+  .transport-trust-row {
+    justify-content: center;
+  }
+
+  .transport-hero-art {
+    min-height: 290px;
+  }
+
+  .transport-service-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .transport-hero {
+    padding: 50px 6%;
+    gap: 25px;
+  }
+
+  .transport-hero h1 {
+    letter-spacing: -1px;
+  }
+
+  .transport-hero-content > p {
+    font-size: 14px;
+  }
+
+  .transport-hero-actions {
+    flex-direction: column;
+  }
+
+  .transport-hero-actions a {
+    width: 100%;
+  }
+
+  .transport-trust-row {
+    gap: 13px;
+    font-size: 11px;
+  }
+
+  .transport-art-circle {
+    width: 205px;
+    height: 205px;
+  }
+
+  .transport-art-circle svg {
+    width: 85px;
+  }
+
+  .transport-floating-card {
+    padding: 11px;
+    font-size: 12px;
+  }
+
+  .transport-float-one {
+    right: -5px;
+  }
+
+  .transport-float-two {
+    left: -5px;
+  }
+
+  .section-container {
+    width: 90%;
+  }
+
+  .transport-services,
+  .transport-routes {
+    padding-top: 58px;
+    padding-bottom: 58px;
+  }
+
+  .transport-service-grid,
+  .transport-benefit-grid,
+  .transport-route-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .transport-service-card p {
+    min-height: auto;
+  }
+
+  .transport-benefits {
+    padding: 55px 0;
+  }
+
+  .transport-benefit {
+    padding: 12px;
+  }
+
+  .transport-agency {
+    margin-top: 55px;
+    margin-bottom: 55px;
+    padding: 32px 24px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .transport-agency-art {
+    align-self: center;
+  }
+
+  .transport-route-meta {
+    gap: 12px;
+  }
+
+  .transport-bottom-cta {
+    padding: 42px 6%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .transport-bottom-cta .transport-primary-btn {
+    width: 100%;
+  }
+}
+
+/* =====================================================
+   TRANSPORT PAGE REDESIGN
+===================================================== */
+
+.transport-services {
+  padding-top: 58px;
+}
+
+.transport-services .transport-section-heading h1 {
+  color: #174b37;
+  font-size: clamp(32px, 4vw, 46px);
+  margin: 12px 0;
+}
+
+.transport-search {
+  max-width: 790px;
+  margin: 0 auto 48px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border: 1px solid #e8e5d9;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px #174b3710;
+}
+
+.transport-search-input {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  color: #176348;
+}
+
+.transport-search-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #174b37;
+  font-size: 15px;
+}
+
+.transport-search-input input::placeholder {
+  color: #9aa59d;
+}
+
+.transport-search .transport-primary-btn {
+  border: 0;
+  cursor: pointer;
+}
+
+.transport-service-card {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.transport-service-card.selected {
+  border: 2px solid #176348;
+  box-shadow: 0 12px 32px #174b371b;
+}
+
+.transport-service-card h2 {
+  margin: 11px 0 9px;
+  font-size: 20px;
+  color: #174b37;
+}
+
+.transport-service-card:focus-visible,
+.transport-provider-filter button:focus-visible {
+  outline: 3px solid #e9aa4b;
+  outline-offset: 3px;
+}
+
+.transport-providers {
+  padding: 35px 0 80px;
+  scroll-margin-top: 90px;
+}
+
+.transport-provider-filter {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -10px 0 30px;
+}
+
+.transport-provider-filter button {
+  padding: 10px 17px;
+  border: 1px solid #dce7dd;
+  border-radius: 30px;
+  background: white;
+  color: #315b49;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.transport-provider-filter button.active {
+  color: white;
+  background: #176348;
+  border-color: #176348;
+}
+
+.transport-provider-location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 19px;
+  margin-bottom: 20px;
+  border-radius: 13px;
+  background: #edf5ed;
+  color: #176348;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.transport-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.transport-provider-card {
+  padding: 24px;
+  border: 1px solid #e8eee7;
+  border-radius: 17px;
+  background: white;
+  box-shadow: 0 7px 24px #174b370b;
+}
+
+.transport-provider-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.transport-provider-logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e5f3e9;
+  color: #176348;
+  font-size: 23px;
+  font-weight: 850;
+}
+
+.transport-provider-top > span {
+  color: #a47b3e;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.transport-provider-card h3 {
+  margin: 19px 0 8px;
+  color: #174b37;
+  font-size: 19px;
+}
+
+.transport-provider-card p {
+  min-height: 48px;
+  color: #718078;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.transport-provider-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: #176348;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.transport-provider-link:hover {
+  color: #c57b20;
+}
+
+.transport-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 22px;
+  color: #718078;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.transport-disclaimer svg {
+  flex-shrink: 0;
+  color: #176348;
+}
+
+@media (max-width: 900px) {
+  .transport-provider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .transport-services {
+    padding-top: 42px;
+  }
+
+  .transport-search {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 13px;
+    margin-bottom: 32px;
+  }
+
+  .transport-search-input {
+    min-height: 44px;
+  }
+
+  .transport-search .transport-primary-btn {
+    width: 100%;
+  }
+
+  .transport-provider-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .transport-provider-filter {
+    justify-content: flex-start;
+  }
+
+  .transport-provider-card p {
+    min-height: auto;
+  }
+}
+
+
+/* TRANSPORT AGENCY REGISTRATION FORM */
+.transport-agency-form-section {
+  margin-top: 35px;
+  margin-bottom: 65px;
+  padding: 38px;
+  border: 1px solid #dce9df;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fffdf5, #f0f7ef);
+  box-shadow: 0 14px 40px rgba(23, 75, 55, 0.07);
+}
+
+.transport-agency-form-section .transport-section-heading {
+  margin-bottom: 28px;
+}
+
+.transport-agency-form {
+  padding: 28px;
+  border: 1px solid #e2eae1;
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+.transport-agency-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px;
+}
+
+.transport-agency-form-grid > label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #174b37;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.transport-agency-form input:not([type="checkbox"]),
+.transport-agency-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #d8e3da;
+  border-radius: 10px;
+  outline: none;
+  background: #fffefa;
+  color: #263b30;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.transport-agency-form input:focus,
+.transport-agency-form textarea:focus {
+  border-color: #176348;
+  box-shadow: 0 0 0 3px rgba(23, 99, 72, 0.1);
+}
+
+.transport-agency-form textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.transport-agency-full-width {
+  grid-column: 1 / -1;
+}
+
+.transport-agency-category-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 13px;
+}
+
+.transport-agency-category-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 15px;
+  border: 1px solid #dce8dd;
+  border-radius: 10px;
+  background: #f7faf5;
+  color: #315b43;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.transport-agency-category-options input {
+  accent-color: #176348;
+  width: 16px;
+  height: 16px;
+}
+
+.transport-agency-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 13px;
+  margin-top: 25px;
+}
+
+.transport-agency-form-actions .transport-primary-btn,
+.transport-agency-form-actions .transport-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.transport-agency-form-actions .transport-primary-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.transport-secondary-btn {
+  border: 1px solid #d6e2d8;
+  background: #ffffff;
+  color: #315b43;
+}
+
+.transport-agency-error,
+.transport-agency-success {
+  margin-top: 20px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.transport-agency-error {
+  border: 1px solid #f1c5c5;
+  background: #fff3f2;
+  color: #a52c2c;
+}
+
+.transport-agency-success {
+  border: 1px solid #b9dfc4;
+  background: #effaf1;
+  color: #176348;
+}
+
+.transport-agency-form > small {
+  display: block;
+  margin-top: 18px;
+  color: #718078;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .transport-agency-form-section {
+    padding: 20px 14px;
+  }
+
+  .transport-agency-form {
+    padding: 19px 14px;
+  }
+
+  .transport-agency-form-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .transport-agency-full-width {
+    grid-column: auto;
+  }
+
+  .transport-agency-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .transport-agency-form-actions button {
+    width: 100%;
+  }
+
+  .transport-agency-category-options {
+    flex-direction: column;
+  }
+}

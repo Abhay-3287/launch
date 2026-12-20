@@ -1,0 +1,513 @@
+/* =====================================================
+   PRAKRITI SPLASH SCREEN
+===================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap");
+
+
+/* =====================================================
+   RESET
+===================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+
+/* =====================================================
+   FULL SCREEN
+===================================================== */
+
+.splash-page {
+  position: fixed;
+
+  top: 0;
+  left: 0;
+
+  width: 100vw;
+  height: 100vh;
+
+  min-height: 100vh;
+
+  overflow: hidden;
+
+  background: #03070c;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* =====================================================
+   BACKGROUND IMAGE
+===================================================== */
+
+.splash-background {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+
+  width: 100vw;
+  height: 100vh;
+
+  object-fit: cover;
+  object-position: center;
+
+  animation: splashZoom 10s ease-out forwards;
+
+  z-index: 0;
+}
+
+
+/* =====================================================
+   CINEMATIC ZOOM
+===================================================== */
+
+@keyframes splashZoom {
+  from {
+    transform: scale(1.08);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+
+/* =====================================================
+   DARK OVERLAY
+===================================================== */
+
+.splash-overlay {
+  position: absolute;
+
+  inset: 0;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(2, 7, 12, 0.35),
+      rgba(2, 7, 12, 0.18) 40%,
+      rgba(2, 7, 12, 0.78)
+    );
+
+  z-index: 1;
+}
+
+
+/* =====================================================
+   EXTRA CINEMATIC GLOW
+===================================================== */
+
+.splash-overlay::after {
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  background:
+    radial-gradient(
+      circle at center,
+      transparent 20%,
+      rgba(0, 0, 0, 0.35) 100%
+    );
+}
+
+
+/* =====================================================
+   CONTENT
+===================================================== */
+
+.splash-content {
+  position: relative;
+
+  z-index: 2;
+
+  width: 90%;
+  max-width: 700px;
+
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  color: white;
+
+  animation: contentAppear 1.3s ease-out forwards;
+}
+
+
+/* =====================================================
+   CONTENT APPEAR
+===================================================== */
+
+@keyframes contentAppear {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* =====================================================
+   LOGO
+===================================================== */
+
+.splash-logo {
+  width: 90px;
+  height: 90px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background:
+    linear-gradient(
+      135deg,
+      #ffd36a,
+      #ec971c
+    );
+
+  color: #121c2a;
+
+  font-family: "Playfair Display", serif;
+
+  font-size: 55px;
+  font-weight: 700;
+
+  box-shadow:
+    0 0 30px rgba(245, 170, 40, 0.35),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+
+  margin-bottom: 20px;
+
+  animation: logoGlow 2s ease-in-out infinite alternate;
+}
+
+
+/* =====================================================
+   LOGO GLOW
+===================================================== */
+
+@keyframes logoGlow {
+  from {
+    box-shadow:
+      0 0 20px rgba(245, 170, 40, 0.25),
+      0 12px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  to {
+    box-shadow:
+      0 0 45px rgba(245, 170, 40, 0.55),
+      0 12px 40px rgba(0, 0, 0, 0.35);
+  }
+}
+
+
+/* =====================================================
+   PRAKRITI TITLE
+===================================================== */
+
+.splash-content h1 {
+  font-family: "Playfair Display", serif;
+
+  font-size: clamp(60px, 9vw, 105px);
+
+  line-height: 0.95;
+
+  letter-spacing: -3px;
+
+  font-weight: 600;
+
+  color: #ffffff;
+
+  text-shadow:
+    0 5px 30px rgba(0, 0, 0, 0.55);
+
+  margin-bottom: 15px;
+}
+
+
+/* =====================================================
+   TAGLINE
+===================================================== */
+
+.splash-tagline {
+  font-family: "DM Sans", sans-serif;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  letter-spacing: 5px;
+
+  color: #ffc354;
+
+  text-shadow:
+    0 2px 15px rgba(0, 0, 0, 0.7);
+
+  margin-bottom: 20px;
+}
+
+
+/* =====================================================
+   DECORATION
+===================================================== */
+
+.splash-decoration {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 15px;
+
+  margin-bottom: 18px;
+}
+
+
+/* =====================================================
+   DECORATION LINES
+===================================================== */
+
+.splash-decoration span {
+  width: 70px;
+  height: 1px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      #e9a52e
+    );
+}
+
+
+/* RIGHT LINE */
+
+.splash-decoration span:last-child {
+  background:
+    linear-gradient(
+      90deg,
+      #e9a52e,
+      transparent
+    );
+}
+
+
+/* =====================================================
+   DECORATION ICON
+===================================================== */
+
+.splash-decoration div {
+  color: #f6b536;
+
+  font-size: 24px;
+
+  transform: rotate(45deg);
+}
+
+
+/* =====================================================
+   MESSAGE
+===================================================== */
+
+.splash-message {
+  font-family: "DM Sans", sans-serif;
+
+  font-size: 18px;
+
+  font-weight: 400;
+
+  color: #f0f2f4;
+
+  letter-spacing: 0.3px;
+
+  text-shadow:
+    0 2px 15px rgba(0, 0, 0, 0.8);
+
+  margin-bottom: 45px;
+}
+
+
+/* =====================================================
+   LOADING BAR CONTAINER
+===================================================== */
+
+.loading-container {
+  width: 150px;
+  height: 4px;
+
+  background: rgba(255, 255, 255, 0.22);
+
+  border-radius: 20px;
+
+  overflow: hidden;
+
+  box-shadow:
+    0 0 10px rgba(0, 0, 0, 0.3);
+}
+
+
+/* =====================================================
+   LOADING BAR
+===================================================== */
+
+.loading-bar {
+  height: 100%;
+
+  width: 0%;
+
+  border-radius: 20px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #e99b1d,
+      #ffd064
+    );
+
+  animation: loading 10s linear forwards;
+
+  box-shadow:
+    0 0 12px rgba(255, 181, 50, 0.7);
+}
+
+
+/* =====================================================
+   LOADING ANIMATION
+===================================================== */
+
+@keyframes loading {
+  from {
+    width: 0%;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 600px) {
+
+  .splash-page {
+    min-height: 100vh;
+  }
+
+  .splash-background {
+    object-position: 55% center;
+  }
+
+  .splash-logo {
+    width: 70px;
+    height: 70px;
+
+    font-size: 42px;
+  }
+
+  .splash-content h1 {
+    font-size: 58px;
+
+    letter-spacing: -2px;
+  }
+
+  .splash-tagline {
+    font-size: 10px;
+
+    letter-spacing: 3px;
+  }
+
+  .splash-message {
+    font-size: 15px;
+
+    margin-bottom: 35px;
+  }
+
+  .splash-decoration span {
+    width: 45px;
+  }
+
+  .loading-container {
+    width: 120px;
+  }
+}
+
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
+@media (max-width: 400px) {
+
+  .splash-logo {
+    width: 62px;
+    height: 62px;
+
+    font-size: 36px;
+
+    margin-bottom: 15px;
+  }
+
+  .splash-content h1 {
+    font-size: 48px;
+  }
+
+  .splash-tagline {
+    font-size: 9px;
+
+    letter-spacing: 2.5px;
+  }
+
+  .splash-message {
+    font-size: 14px;
+  }
+}
+
+
+/* =====================================================
+   LARGE SCREENS
+===================================================== */
+
+@media (min-width: 1400px) {
+
+  .splash-content {
+    max-width: 850px;
+  }
+
+  .splash-logo {
+    width: 105px;
+    height: 105px;
+
+    font-size: 65px;
+  }
+
+  .splash-content h1 {
+    font-size: 115px;
+  }
+
+  .splash-tagline {
+    font-size: 16px;
+  }
+
+  .splash-message {
+    font-size: 20px;
+  }
+}

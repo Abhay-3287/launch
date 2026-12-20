@@ -1,0 +1,399 @@
+﻿import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  CarFront,
+  Bus,
+  Bike,
+  Car,
+  ArrowRight,
+  ShieldCheck,
+  Headphones,
+  MapPin,
+  Users,
+  Building2,
+  Search,
+  ExternalLink,
+  CheckCircle2,
+} from "lucide-react";
+
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+import "./TravelTransport.css";
+
+const services = [
+  {
+    id: "car",
+    icon: CarFront,
+    title: "Car Rental",
+    description: "Find cars for local rides, airport transfers and outstation journeys.",
+    tag: "Cars & Cabs",
+    color: "green",
+  },
+  {
+    id: "bus",
+    icon: Bus,
+    title: "Bus Tickets",
+    description: "Explore government and private bus booking platforms.",
+    tag: "Intercity Travel",
+    color: "orange",
+  },
+  {
+    id: "scooty",
+    icon: Bike,
+    title: "Scooty Rental",
+    description: "Discover two-wheeler rental options for exploring your destination.",
+    tag: "Two-Wheeler Rental",
+    color: "purple",
+  },
+  {
+    id: "tourist",
+    icon: Car,
+    title: "Tourist Vehicles",
+    description: "Explore SUVs, Innova, Tempo Traveller and group transport options.",
+    tag: "Group Travel",
+    color: "blue",
+  },
+];
+
+const providers = {
+  car: [
+    {
+      name: "Ola",
+      detail: "Cab, rental and outstation ride options.",
+      url: "https://www.olacabs.com/",
+      type: "Ride service",
+    },
+    {
+      name: "Uber",
+      detail: "Explore cab and outstation ride options.",
+      url: "https://www.uber.com/in/en/",
+      type: "Ride service",
+    },
+    {
+      name: "Zoomcar",
+      detail: "Self-drive car rentals. Check supported cities.",
+      url: "https://www.zoomcar.com/",
+      type: "Self-drive rental",
+    },
+  ],
+  bus: [
+    {
+      name: "redBus",
+      detail: "Private and government bus ticket search, including UPSRTC services.",
+      url: "https://www.redbus.in/",
+      type: "Bus booking",
+    },
+    {
+      name: "UPSRTC",
+      detail: "Uttar Pradesh state bus services. Check routes and booking options.",
+      url: "https://www.redbus.in/",
+      type: "Government bus services",
+    },
+  ],
+  scooty: [
+    {
+      name: "Zoomcar Bike Rentals",
+      detail: "Two-wheeler rental option. Check availability for your city.",
+      url: "https://www.zoomcar.com/",
+      type: "Bike rental",
+    },
+    {
+      name: "Local Rental Agencies",
+      detail: "Discover independent scooty rental providers in your destination.",
+      localSearch: "scooty rental",
+      type: "Local discovery",
+    },
+  ],
+  tourist: [
+    {
+      name: "Local Tourist Vehicle Agencies",
+      detail: "Find Innova, SUV and Tempo Traveller providers in your city.",
+      localSearch: "tourist vehicle rental",
+      type: "Local discovery",
+    },
+    {
+      name: "Group Travel Providers",
+      detail: "Explore local options for family and group journeys.",
+      localSearch: "tempo traveller rental",
+      type: "Local discovery",
+    },
+  ],
+};
+
+const popularRoutes = [
+  { from: "Delhi", to: "Jaipur", distance: "Approx. 280 km" },
+  { from: "Delhi", to: "Agra", distance: "Approx. 230 km" },
+  { from: "Jaipur", to: "Udaipur", distance: "Approx. 395 km" },
+  { from: "Lucknow", to: "Varanasi", distance: "Approx. 320 km" },
+];
+
+function TravelTransport() {
+  const [city, setCity] = useState("");
+  const [activeCategory, setActiveCategory] = useState("car");
+  const [searchedCity, setSearchedCity] = useState("");
+
+  const selectedService = services.find(
+    (service) => service.id === activeCategory
+  );
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const value = city.trim();
+
+    if (!value) {
+      setSearchedCity("");
+      return;
+    }
+
+    setSearchedCity(value);
+    document.getElementById("transport-providers")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
+  const getProviderUrl = (provider) => {
+    if (provider.localSearch) {
+      const location = searchedCity || city.trim();
+      const query = `${provider.localSearch} in ${location || "India"}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    }
+
+    return provider.url;
+  };
+
+  return (
+    <div className="transport-page">
+      <Navbar />
+
+      <main>
+        <section className="transport-services section-container" id="transport-services">
+          <div className="transport-section-heading">
+            <span>YOUR JOURNEY STARTS HERE</span>
+            <h1>Everything You Need to Move</h1>
+            <p>
+              Discover convenient transport options for every journey across India.
+            </p>
+          </div>
+
+          <form className="transport-search" onSubmit={handleSearch}>
+            <div className="transport-search-input">
+              <MapPin size={21} />
+              <input
+                type="text"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                placeholder="Enter your city or destination..."
+                aria-label="Enter your city or destination"
+              />
+            </div>
+
+            <button type="submit" className="transport-primary-btn">
+              <Search size={18} />
+              Find Transport
+            </button>
+          </form>
+
+          <div className="transport-service-grid">
+            {services.map((service) => {
+              const Icon = service.icon;
+
+              return (
+                <button
+                  type="button"
+                  className={`transport-service-card ${service.color} ${
+                    activeCategory === service.id ? "selected" : ""
+                  }`}
+                  key={service.id}
+                  onClick={() => setActiveCategory(service.id)}
+                  aria-pressed={activeCategory === service.id}
+                >
+                  <div className="transport-service-icon">
+                    <Icon size={30} />
+                  </div>
+
+                  <span className="transport-service-tag">{service.tag}</span>
+                  <h2>{service.title}</h2>
+                  <p>{service.description}</p>
+
+                  <span className="transport-card-link">
+                    Explore options <ArrowRight size={16} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          className="transport-providers section-container"
+          id="transport-providers"
+        >
+          <div className="transport-provider-heading">
+            <div className="transport-section-heading">
+              <span>EXPLORE YOUR OPTIONS</span>
+              <h2>Popular Transport Providers</h2>
+              <p>
+                Compare available services on their respective websites.
+              </p>
+            </div>
+
+            <div className="transport-provider-filter">
+              {services.map((service) => (
+                <button
+                  type="button"
+                  key={service.id}
+                  className={activeCategory === service.id ? "active" : ""}
+                  onClick={() => setActiveCategory(service.id)}
+                >
+                  {service.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="transport-provider-location">
+            <MapPin size={19} />
+            <span>
+              {searchedCity
+                ? `Exploring ${selectedService.title} options for ${searchedCity}`
+                : `Explore ${selectedService.title} options`}
+            </span>
+          </div>
+
+          <div className="transport-provider-grid">
+            {providers[activeCategory].map((provider) => (
+              <article className="transport-provider-card" key={provider.name}>
+                <div className="transport-provider-top">
+                  <div className="transport-provider-logo">
+                    {provider.name.slice(0, 1)}
+                  </div>
+                  <span>{provider.type}</span>
+                </div>
+
+                <h3>{provider.name}</h3>
+                <p>{provider.detail}</p>
+
+                <a
+                  href={getProviderUrl(provider)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transport-provider-link"
+                >
+                  Visit Website <ExternalLink size={16} />
+                </a>
+              </article>
+            ))}
+          </div>
+
+          <p className="transport-disclaimer">
+            <ShieldCheck size={16} />
+            Prakriti currently redirects you to external providers. Prices,
+            routes and availability are confirmed on their own platforms.
+          </p>
+        </section>
+
+        <section className="transport-benefits">
+          <div className="section-container">
+            <div className="transport-section-heading">
+              <span>THE PRAKRITI PROMISE</span>
+              <h2>Travel with More Confidence</h2>
+            </div>
+
+            <div className="transport-benefit-grid">
+              <div className="transport-benefit">
+                <CheckCircle2 size={29} />
+                <h3>Explore Options</h3>
+                <p>Discover different transport services in one place.</p>
+              </div>
+
+              <div className="transport-benefit">
+                <ShieldCheck size={29} />
+                <h3>External Provider Links</h3>
+                <p>Continue to provider platforms to check their current terms.</p>
+              </div>
+
+              <div className="transport-benefit">
+                <Headphones size={29} />
+                <h3>Travel Guidance</h3>
+                <p>Find useful transport choices while planning your trip.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="transport-agency section-container">
+          <div className="transport-agency-content">
+            <span>FOR TRANSPORT BUSINESSES</span>
+            <h2>Are You a Transport Agency?</h2>
+            <p>
+              Connect with travellers exploring India. Share your car rental,
+              bus, scooty rental or tourist vehicle services with Prakriti.
+            </p>
+
+            <a
+              href="mailto:partnerships@prakriti.in?subject=Transport%20Agency%20Partnership"
+              className="transport-primary-btn"
+            >
+              Register Your Agency <ArrowRight size={18} />
+            </a>
+
+            <small>Partnership enquiry by email. Registration is subject to review.</small>
+          </div>
+
+          <div className="transport-agency-art">
+            <Building2 size={76} />
+            <Users size={42} />
+          </div>
+        </section>
+
+        <section className="transport-routes section-container" id="popular-routes">
+          <div className="transport-section-heading">
+            <span>GET INSPIRED</span>
+            <h2>Popular Travel Routes</h2>
+            <p>Explore well-known intercity travel connections.</p>
+          </div>
+
+          <div className="transport-route-grid">
+            {popularRoutes.map((route) => (
+              <article
+                className="transport-route-card"
+                key={`${route.from}-${route.to}`}
+              >
+                <div className="transport-route-icon">
+                  <Bus size={23} />
+                </div>
+
+                <div className="transport-route-cities">
+                  <strong>{route.from}</strong>
+                  <ArrowRight size={17} />
+                  <strong>{route.to}</strong>
+                </div>
+
+                <div className="transport-route-meta">
+                  <span><MapPin size={14} /> {route.distance}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="transport-bottom-cta">
+          <div>
+            <span>PLAN YOUR NEXT ADVENTURE</span>
+            <h2>India is waiting. How will you travel?</h2>
+            <p>Discover destinations and plan a memorable journey with Prakriti.</p>
+          </div>
+
+          <Link to="/planner" className="transport-primary-btn">
+            Plan My Journey <ArrowRight size={18} />
+          </Link>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default TravelTransport;
