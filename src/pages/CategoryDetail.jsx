@@ -127,7 +127,7 @@ function CategoryDetail() {
 
           <div className="cat-badge-pill">
             <Sparkles size={14} />
-            <span>DISCOVER INDIA â€¢ {currentTheme.title.toUpperCase()}</span>
+            <span>DISCOVER INDIA • {currentTheme.title.toUpperCase()}</span>
           </div>
 
           <h1>{currentTheme.headline}</h1>

@@ -78,7 +78,19 @@ function Register() {
       const result = await googleLogin(credentialResponse.credential);
 
       if (result.success) {
-        navigate("/home", { replace: true });
+        const destinationPath =
+          location.state?.from?.pathname ||
+          location.state?.from ||
+          "/home";
+
+        const destinationState =
+          location.state?.from?.state ||
+          location.state?.state;
+
+        navigate(destinationPath, {
+          state: destinationState,
+          replace: true,
+        });
       }
     } catch (error) {
       setFormError(error.message || "Google registration failed.");
@@ -192,8 +204,8 @@ function Register() {
     email: touched.email ? validateEmail(formData.email) : "",
     phone: touched.phone ? validatePhone(formData.phone) : "",
     password:
-      touched.password && passwordValidation.passedCount < 4
-        ? "Password must meet at least 4 security requirements."
+      touched.password && passwordValidation.passedCount < 5
+        ? "Password must contain uppercase, lowercase, numbers, special character, and 8+ characters."
         : "",
     confirmPassword: touched.confirmPassword
       ? validateConfirmPassword(
@@ -207,7 +219,7 @@ function Register() {
     !validateName(formData.name) &&
     !validateEmail(formData.email) &&
     !validatePhone(formData.phone) &&
-    passwordValidation.passedCount >= 4 &&
+    passwordValidation.passedCount === 5 &&
     formData.password === formData.confirmPassword &&
     !!formData.terms;
 
@@ -300,9 +312,9 @@ function Register() {
       return;
     }
 
-    if (passwordValidation.passedCount < 4) {
+    if (passwordValidation.passedCount < 5) {
       setFormError(
-        "Please create a stronger password. Meet at least 4 security requirements."
+        "Password must contain at least 8 characters, uppercase, lowercase, number, and a special character."
       );
       return;
     }
@@ -473,7 +485,7 @@ function Register() {
               <div className="register-heading">
                 <h1>
                   Create Your Account
-                  <span>âœ¦</span>
+                  <span>✦</span>
                 </h1>
 
                 <p>
@@ -593,7 +605,7 @@ function Register() {
                     }`}
                   >
                     <div className="country-prefix">
-                      <span className="flag-icon">ðŸ‡®ðŸ‡³</span>
+                      <span className="flag-icon">🇮🇳</span>
                       <span>+91</span>
                     </div>
 
@@ -652,7 +664,7 @@ function Register() {
                       fieldErrors.password
                         ? "error"
                         : touched.password &&
-                          passwordValidation.passedCount >= 4
+                          passwordValidation.passedCount === 5
                         ? "valid"
                         : ""
                     }`}
@@ -711,7 +723,7 @@ function Register() {
                             passwordValidation.checks.length ? "met" : ""
                           }`}
                         >
-                          {passwordValidation.checks.length ? <Check size={11} /> : "â€¢"}
+                          {passwordValidation.checks.length ? <Check size={11} /> : "•"}
                           8+ chars
                         </span>
 
@@ -720,7 +732,7 @@ function Register() {
                             passwordValidation.checks.hasUpper ? "met" : ""
                           }`}
                         >
-                          {passwordValidation.checks.hasUpper ? <Check size={11} /> : "â€¢"}
+                          {passwordValidation.checks.hasUpper ? <Check size={11} /> : "•"}
                           Uppercase
                         </span>
 
@@ -729,7 +741,7 @@ function Register() {
                             passwordValidation.checks.hasLower ? "met" : ""
                           }`}
                         >
-                          {passwordValidation.checks.hasLower ? <Check size={11} /> : "â€¢"}
+                          {passwordValidation.checks.hasLower ? <Check size={11} /> : "•"}
                           Lowercase
                         </span>
 
@@ -738,7 +750,7 @@ function Register() {
                             passwordValidation.checks.hasNumber ? "met" : ""
                           }`}
                         >
-                          {passwordValidation.checks.hasNumber ? <Check size={11} /> : "â€¢"}
+                          {passwordValidation.checks.hasNumber ? <Check size={11} /> : "•"}
                           Number
                         </span>
 
@@ -747,7 +759,7 @@ function Register() {
                             passwordValidation.checks.hasSpecial ? "met" : ""
                           }`}
                         >
-                          {passwordValidation.checks.hasSpecial ? <Check size={11} /> : "â€¢"}
+                          {passwordValidation.checks.hasSpecial ? <Check size={11} /> : "•"}
                           Special (!@#$)
                         </span>
                       </div>
@@ -1111,9 +1123,9 @@ function Register() {
 
         {/* BOTTOM DECORATION */}
         <div className="form-decoration">
-          <span>âŒ˜</span>
-          <span>âŒ˜</span>
-          <span>âŒ˜</span>
+          <span>⌘</span>
+          <span>⌘</span>
+          <span>⌘</span>
         </div>
       </div>
 
@@ -1128,7 +1140,7 @@ function Register() {
 
         <div className="image-content">
           <span className="image-small-title">
-            EXPLORE â€¢ EXPERIENCE â€¢ REMEMBER
+            EXPLORE • EXPERIENCE • REMEMBER
           </span>
 
           <h2>

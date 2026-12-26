@@ -366,7 +366,7 @@ const handleDeleteTrip = async (trip) => {
               {savedTrips.map((trip, index) => (
                 <article
                   className="dashboard-trip-card"
-                  key={trip.id || index}
+                  key={trip._id || trip.tripKey || trip.id || index}
                 >
                   <div className="trip-card-image">
                     <img

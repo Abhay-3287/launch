@@ -65,10 +65,19 @@ const handleGoogleSuccess = async (credentialResponse) => {
     const result = await googleLogin(credentialResponse.credential);
 
     if (result.success) {
-      navigate(
-        location.state?.from?.pathname || "/home",
-        { replace: true }
-      );
+      const destinationPath =
+        location.state?.from?.pathname ||
+        location.state?.from ||
+        "/home";
+
+      const destinationState =
+        location.state?.from?.state ||
+        location.state?.state;
+
+      navigate(destinationPath, {
+        state: destinationState,
+        replace: true,
+      });
     }
   } catch (error) {
     setError(error.message || "Google login failed.");

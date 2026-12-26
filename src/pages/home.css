@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    PRAKRITI - HOME PAGE STYLES
    Theme: Royal Forest Emerald + Sacred Saffron + Warm Sand
 ========================================================= */
@@ -936,7 +936,11 @@
 /* Homepage layout refinement */
 .hero-section,
 .category-section,
-.smart-section {
+.smart-section,
+.stories-section,
+.journeys-section,
+.stats-section,
+.transport-shortcut-section {
   width: min(calc(100% - 48px), 1180px);
   max-width: 1180px;
 }
@@ -973,7 +977,11 @@
 @media (max-width: 1100px) {
   .hero-section,
   .category-section,
-  .smart-section {
+  .smart-section,
+  .stories-section,
+  .journeys-section,
+  .stats-section,
+  .transport-shortcut-section {
     width: min(calc(100% - 36px), 900px);
   }
 
@@ -994,7 +1002,11 @@
 @media (max-width: 768px) {
   .hero-section,
   .category-section,
-  .smart-section {
+  .smart-section,
+  .stories-section,
+  .journeys-section,
+  .stats-section,
+  .transport-shortcut-section {
     width: calc(100% - 28px);
   }
 
@@ -1030,7 +1042,7 @@
 ===================================================== */
 
 .transport-shortcut-section {
-  width: min(calc(100% - 60px), 1240px);
+  width: min(calc(100% - 48px), 1180px);
   margin: 35px auto;
 }
 
@@ -1127,4 +1139,5 @@
     justify-content: center;
   }
 }
+
 

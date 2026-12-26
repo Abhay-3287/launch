@@ -49,8 +49,8 @@ export function generateSmartItinerary({
         morningText += " (Paced comfortably with minimal walking stairs)";
         afternoonText += " (Rest break & scenic shade lounge)";
       } else if (customPrompt.toLowerCase().includes("photo") || interests.includes("Photography")) {
-        morningText += " ðŸ“¸ Golden-hour photography viewpoint";
-        eveningText += " ðŸ“¸ Sunset landscape & panorama point";
+        morningText += " 📸 Golden-hour photography viewpoint";
+        eveningText += " 📸 Sunset landscape & panorama point";
       } else if (customPrompt.toLowerCase().includes("food") || interests.includes("Food & Dining")) {
         afternoonText += ` (Famous local ${foodPreference} lunch sampling)`;
         eveningText += ` (Night market & authentic ${foodPreference} street culinary walk)`;
@@ -138,7 +138,7 @@ export function getAICoPilotAnswer(question, region, planDetails) {
 
   if (q.includes("pack") || q.includes("clothes") || q.includes("wear") || q.includes("dress")) {
     const tips = region.packingTips || ["Light breathable clothing", "Walking shoes", "Sunscreen"];
-    return `Here is your essential packing checklist for ${region.name}:\nâ€¢ ${tips.join("\nâ€¢ ")}\nAlso carry modest clothing covering shoulders/knees for visiting revered shrines and temples.`;
+    return `Here is your essential packing checklist for ${region.name}:\n• ${tips.join("\n• ")}\nAlso carry modest clothing covering shoulders/knees for visiting revered shrines and temples.`;
   }
 
   if (q.includes("food") || q.includes("eat") || q.includes("veg") || q.includes("restaurant") || q.includes("dish")) {
@@ -148,11 +148,11 @@ export function getAICoPilotAnswer(question, region, planDetails) {
 
   if (q.includes("transport") || q.includes("cab") || q.includes("taxi") || q.includes("reach") || q.includes("airport") || q.includes("train")) {
     const t = region.transport || {};
-    return `**How to Navigate ${region.name}:**\nâ€¢ **Air:** ${t.air || "Well connected by domestic flights"}\nâ€¢ **Rail:** ${t.rail || "Major express railway junctions available"}\nâ€¢ **Road & Local Cabs:** ${t.road || "Comfortable highway connectivity"}\nIn your **${planDetails.planMode}** tier, we recommend dedicated private cabs for flexible point-to-point sightseeing.`;
+    return `**How to Navigate ${region.name}:**\n• **Air:** ${t.air || "Well connected by domestic flights"}\n• **Rail:** ${t.rail || "Major express railway junctions available"}\n• **Road & Local Cabs:** ${t.road || "Comfortable highway connectivity"}\nIn your **${planDetails.planMode}** tier, we recommend dedicated private cabs for flexible point-to-point sightseeing.`;
   }
 
   if (q.includes("budget") || q.includes("cost") || q.includes("save") || q.includes("money") || q.includes("price")) {
-    return `Your allocated budget of **â‚¹${planDetails.budget.toLocaleString("en-IN")}** for **${planDetails.travellers}** is optimized for **${planDetails.planMode}** mode. It comfortably covers hotel stays, daily meals, local transit, and activity passes with a built-in emergency buffer.`;
+    return `Your allocated budget of **₹${planDetails.budget.toLocaleString("en-IN")}** for **${planDetails.travellers}** is optimized for **${planDetails.planMode}** mode. It comfortably covers hotel stays, daily meals, local transit, and activity passes with a built-in emergency buffer.`;
   }
 
   if (q.includes("safety") || q.includes("safe") || q.includes("solo") || q.includes("night")) {

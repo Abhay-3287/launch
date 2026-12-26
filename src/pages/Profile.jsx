@@ -69,11 +69,6 @@ export default function Profile() {
     }
   };
 
-  useEffect(() => {
-    loadProfile();
-    loadMyDestinationRequests();
-  }, []);
-
   const loadMyDestinationRequests = async () => {
     setRequestsLoading(true);
     setRequestsError("");
@@ -86,6 +81,11 @@ export default function Profile() {
       setRequestsLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadProfile();
+    loadMyDestinationRequests();
+  }, []);
 
   const handleChange = (e) => {
     setFormData({
@@ -134,6 +134,8 @@ export default function Profile() {
         name: data.user.name || "",
         phone: data.user.phone || "",
       });
+
+      await fetchProfile().catch(() => {});
 
       setEditing(false);
       setMessage("Profile updated successfully!");

@@ -2884,7 +2884,47 @@
   color: #1e2d23;
   border: 1px solid #dce4de;
   border-bottom-left-radius: 2px;
-  white-space: pre-line;
+  word-wrap: break-word;
+}
+
+.copilot-message.assistant.is-error .copilot-bubble {
+  background: #fff5f5;
+  color: #b42318;
+  border-color: #fecdca;
+}
+
+.copilot-md-paragraph {
+  margin: 0 0 8px;
+}
+
+.copilot-md-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.copilot-md-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #173822;
+  margin: 10px 0 6px;
+}
+
+.copilot-md-heading:first-child {
+  margin-top: 0;
+}
+
+.copilot-md-list {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+
+.copilot-md-list li {
+  margin-bottom: 4px;
+}
+
+.copilot-md-hr {
+  border: 0;
+  border-top: 1px solid #e2eae4;
+  margin: 10px 0;
 }
 
 .copilot-message.user .copilot-bubble {
@@ -3068,3 +3108,426 @@
   margin-top: 6px;
 }
 
+
+/* =====================================================
+   LIVE HOTELS & RESTAURANTS DIRECTORY (AI PLANNER)
+===================================================== */
+.live-places-section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #dfe5df;
+}
+
+.live-places-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.live-places-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  color: #071833;
+  margin: 0 0 4px;
+}
+
+.live-places-header p {
+  font-size: 13px;
+  color: #5b6770;
+  margin: 0;
+}
+
+.live-maps-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #1b4332;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.live-maps-all-btn:hover {
+  background: #113224;
+}
+
+.live-city-pills,
+.live-category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.live-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5cf;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.live-pill.small {
+  padding: 4px 11px;
+  font-size: 12px;
+}
+
+.live-pill:hover {
+  border-color: #1b4332;
+  color: #1b4332;
+}
+
+.live-pill.active {
+  background: #1b4332;
+  border-color: #1b4332;
+  color: #ffffff;
+}
+
+.live-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.live-search-box {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cbd5cf;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.live-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 13.5px;
+  background: transparent;
+}
+
+.live-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5cf;
+  background: #f8faf8;
+  color: #1b4332;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.live-result-count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #5b6770;
+  margin: 4px 0 12px;
+}
+
+.live-places-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 16px;
+}
+
+.live-place-card {
+  border: 1px solid #dfe5df;
+  border-radius: 10px;
+  padding: 15px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.live-place-card:hover {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+
+.live-place-card.selected {
+  border: 2px solid #1f6f43;
+  box-shadow: 0 8px 22px rgba(31, 111, 67, 0.16);
+}
+
+.live-place-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.live-cat-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1b4332;
+  background: #e8f5ec;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.live-star-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.live-diet-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #15803d;
+  background: #dcfce7;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.live-place-card h4 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #071833;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.live-cuisine-line {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #9a3412;
+  margin: 0;
+}
+
+.live-place-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #5b6770;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.live-amenities {
+  margin: 2px 0;
+}
+
+.live-meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.live-meta-links span,
+.live-meta-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #475569;
+  text-decoration: none;
+}
+
+.live-meta-links a:hover {
+  color: #1b4332;
+  text-decoration: underline;
+}
+
+.live-card-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-card-actions .select-stay-btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.live-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5cf;
+  color: #1b4332;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.live-action-link:hover {
+  background: #f0fdf4;
+}
+
+.live-state-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 18px;
+  border: 1px dashed #cbd5cf;
+  border-radius: 10px;
+  background: #f8faf8;
+  font-size: 13.5px;
+  color: #475569;
+  text-align: center;
+}
+
+.live-state-box.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.live-maps-inline-link {
+  color: #1b4332;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.live-show-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.live-show-more-btn {
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid #1b4332;
+  background: #ffffff;
+  color: #1b4332;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.live-show-more-btn:hover {
+  background: #1b4332;
+  color: #ffffff;
+}
+
+.live-spin {
+  animation: livePlacesSpin 1s linear infinite;
+}
+
+@keyframes livePlacesSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =====================================================
+   TRANSPORT & ACTIVITIES ENHANCEMENTS
+===================================================== */
+.transport-icon-wrap.hubs {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.transport-hub-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transport-card-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #d9e0dc;
+  background: #f9fbf9;
+  color: #071833;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.transport-card-link:hover,
+.transport-card-link.primary {
+  background: #067230;
+  color: #ffffff;
+  border-color: #067230;
+}
+
+.transport-card-link.primary:hover {
+  background: #055825;
+}
+
+.activities-intro-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activities-day-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b4332;
+  background: #e8f5ec;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+.activities-day-picker select {
+  border: 1px solid #b7d7c3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #071833;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 700;
+}

@@ -3,6 +3,7 @@
   saveTripToServer,
   deleteSavedTripFromServer,
 } from "../services/savedTripService";
+import { fetchLivePlaces } from "../services/placesService";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -22,14 +23,18 @@ import {
   CreditCard,
   Crown,
   Download,
+  ExternalLink,
+  Globe,
   Heart,
   Hotel,
   IndianRupee,
   Leaf,
+  LoaderCircle,
   LogOut,
   MapPin,
   MessageSquare,
   Moon,
+  Phone,
   Plane,
   Plus,
   ReceiptText,
@@ -99,22 +104,49 @@ function AIPlanner() {
     return stateKey ? indiaDistricts[stateKey].map((district) => district.name) : [];
   }, [selectedRegion.name]);
 
+  // Duration & Dates
+  const [durationDays, setDurationDays] = useState(() => {
+    const passedDays = Number(location.state?.durationDays);
+    return Number.isFinite(passedDays) && passedDays >= 1 && passedDays <= 30
+      ? passedDays
+      : 5;
+  });
+  const [travelDates, setTravelDates] = useState(() => {
+    const passedDays = Number(location.state?.durationDays);
+    const days =
+      Number.isFinite(passedDays) && passedDays >= 1 && passedDays <= 30
+        ? passedDays
+        : 5;
+    return `10 May 2026 - ${10 + days - 1} May 2026 (${Math.max(0, days - 1)} Nights / ${days} Days)`;
+  });
+
+  // Budget, Style & Group
+  const [budget, setBudget] = useState(() => {
+    const passedBudget = Number(location.state?.budget);
+    return Number.isFinite(passedBudget) && passedBudget > 0
+      ? passedBudget
+      : 25000;
+  });
+
   if (location.key !== prevLocationKey) {
     setPrevLocationKey(location.key);
     const newTarget = location.state?.state || location.state?.destination;
     if (newTarget) {
       setSelectedRegion(getRegionByName(newTarget));
+      setSelectedDistrict("All");
+    }
+    const passedDays = Number(location.state?.durationDays);
+    if (Number.isFinite(passedDays) && passedDays >= 1 && passedDays <= 30) {
+      setDurationDays(passedDays);
+      setTravelDates(
+        `10 May 2026 - ${10 + passedDays - 1} May 2026 (${Math.max(0, passedDays - 1)} Nights / ${passedDays} Days)`
+      );
+    }
+    const passedBudget = Number(location.state?.budget);
+    if (Number.isFinite(passedBudget) && passedBudget > 0) {
+      setBudget(passedBudget);
     }
   }
-
-  // Duration & Dates
-  const [durationDays, setDurationDays] = useState(5);
-  const [travelDates, setTravelDates] = useState(
-    "10 May 2026 - 14 May 2026 (4 Nights / 5 Days)"
-  );
-
-  // Budget, Style & Group
-  const [budget, setBudget] = useState(25000);
   const [travellers, setTravellers] = useState("2 Travellers (Couple / Friends)");
   const [foodPreference, setFoodPreference] = useState("Vegetarian");
   const [interests, setInterests] = useState(["Nature & Adventure", "Local Culture"]);
@@ -172,6 +204,29 @@ function AIPlanner() {
     }
   });
 
+  // Load saved trips from backend when authenticated
+  useEffect(() => {
+    let isMounted = true;
+
+    if (!currentUser) {
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    fetchSavedTrips()
+      .then((trips) => {
+        if (isMounted) setSavedTrips(trips);
+      })
+      .catch(() => {
+        // Keep existing cached trips if backend is unreachable
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser]);
+
   const [userBookings, setUserBookings] = useState(() => {
     try {
       const stored = localStorage.getItem("prakriti_user_bookings");
@@ -211,12 +266,15 @@ function AIPlanner() {
       sender: "assistant",
       text: `Namaste! I'm your Prakriti AI Travel Co-Pilot for **${selectedRegion.name}**.\n\nAsk me anything about local weather, dress codes, hidden gems, street food, or travel costs!`,
       time: "Just now",
+      isGreeting: true,
     },
   ]);
   const [aiChatInput, setAiChatInput] = useState("");
   const [isAIChatLoading, setIsAIChatLoading] = useState(false);
+  const copilotEndRef = useRef(null);
   const [aiTripContext, setAiTripContext] = useState(() => ({
     destination: selectedRegion.name,
+    destinationState: selectedRegion.name,
     durationDays,
     budget,
     travellers,
@@ -224,7 +282,53 @@ function AIPlanner() {
     foodPreference,
     district: selectedDistrict,
     startingCity: "",
+    awaitingStartingCity: false,
   }));
+
+  // Keep AI Co-Pilot context synced when planner form controls change
+  useEffect(() => {
+    setAiTripContext((prev) => ({
+      ...prev,
+      destination:
+        selectedDistrict !== "All"
+          ? `${selectedDistrict}, ${selectedRegion.name}`
+          : selectedRegion.name,
+      destinationState: selectedRegion.name,
+      durationDays,
+      budget,
+      travellers,
+      planMode,
+      foodPreference,
+      district: selectedDistrict,
+    }));
+
+    setAiChatMessages((prev) => {
+      if (prev.length === 1 && prev[0]?.isGreeting) {
+        return [
+          {
+            ...prev[0],
+            text: `Namaste! I'm your Prakriti AI Travel Co-Pilot for **${selectedRegion.name}**.\n\nAsk me anything about local weather, dress codes, hidden gems, street food, or travel costs!`,
+          },
+        ];
+      }
+      return prev;
+    });
+  }, [
+    selectedRegion.name,
+    selectedDistrict,
+    durationDays,
+    budget,
+    travellers,
+    planMode,
+    foodPreference,
+  ]);
+
+  // Auto-scroll Co-Pilot chat to latest message
+  useEffect(() => {
+    if (isAIChatOpen) {
+      copilotEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [isAIChatOpen, aiChatMessages, isAIChatLoading]);
 
   // Persist storage
   useEffect(() => {
@@ -262,9 +366,35 @@ function AIPlanner() {
     return 2;
   }, [travellers]);
 
+  // Apply a travel optimization tier and match the recommended stay tier
+  const getTierMultiplier = (mode) => {
+    if (mode === "Budget Saver") return 0.85;
+    if (mode === "Luxury") return 1.25;
+    return 1;
+  };
+
+  const handleSelectPlanMode = (mode) => {
+    setPlanMode(mode);
+
+    const matchingStay = (selectedRegion.stays || []).find(
+      (s) => String(s.type || "").toLowerCase() === mode.toLowerCase()
+    );
+    if (matchingStay) {
+      setSelectedHotel(matchingStay);
+    }
+
+    const tierTotal = Math.round(Number(budget) * getTierMultiplier(mode));
+    showToast(
+      `Switched to ${mode} — Est. ₹${currency.format(tierTotal)}${
+        matchingStay ? ` • Stay: ${matchingStay.name}` : ""
+      }`
+    );
+  };
+
   // Dynamic budget calculation based on budget, mode, and travellers
   const budgetItems = useMemo(() => {
-    const total = Number(budget);
+    const baseBudget = Number(budget) || 0;
+    const total = Math.round(baseBudget * getTierMultiplier(planMode));
     let shares = { stay: 40, food: 22, transport: 22, activities: 11, others: 5 };
 
     if (planMode === "Budget Saver") {
@@ -285,8 +415,8 @@ function AIPlanner() {
         subtitle: selectedHotel ? selectedHotel.name : "Hotels & Stays",
         value: stayVal,
         share: shares.stay,
-        detail: `${durationDays - 1} Nights â€¢ ${travellers}`,
-        note: `â‚¹${currency.format(Math.round(stayVal / Math.max(1, durationDays - 1)))} / night avg`,
+        detail: `${durationDays - 1} Nights • ${travellers}`,
+        note: `₹${currency.format(Math.round(stayVal / Math.max(1, durationDays - 1)))} / night avg`,
         extra: selectedHotel
           ? `Selected: ${selectedHotel.name} (${selectedHotel.type})`
           : `${planMode === "Luxury" ? "Palace / 5-Star" : planMode === "Budget Saver" ? "Hostels / Homestays" : "Comfort Resorts"} Selected`,
@@ -298,7 +428,7 @@ function AIPlanner() {
         subtitle: `${foodPreference} Dining`,
         value: foodVal,
         share: shares.food,
-        detail: `â‚¹${currency.format(Math.round(foodVal / durationDays))} / day avg`,
+        detail: `₹${currency.format(Math.round(foodVal / durationDays))} / day avg`,
         note: "Authentic Regional Cuisine",
         extra: `${foodPreference} friendly verified restaurants`,
         color: "#2b9d77",
@@ -360,46 +490,60 @@ function AIPlanner() {
   );
 
   const usedPercentage = useMemo(() => {
-    return Math.round((totalEstimated / Number(budget)) * 100);
+    const budgetValue = Number(budget);
+    return budgetValue > 0 ? Math.round((totalEstimated / budgetValue) * 100) : 0;
   }, [budget, totalEstimated]);
 
   const remaining = Number(budget) - totalEstimated;
 
-  // Optimized comparison items
+  // Budget Saver comparison (always computed from base budget * 0.85)
+  const budgetSaverBreakdown = useMemo(() => {
+    const baseBudget = Number(budget) || 0;
+    const saverTotal = Math.round(baseBudget * 0.85);
+    const shares = { stay: 32, food: 22, transport: 24, activities: 14, others: 8 };
+    const stayVal = Math.round((saverTotal * shares.stay) / 100);
+    const foodVal = Math.round((saverTotal * shares.food) / 100);
+    const transportVal = Math.round((saverTotal * shares.transport) / 100);
+    const activitiesVal = Math.round((saverTotal * shares.activities) / 100);
+    const othersVal =
+      saverTotal - (stayVal + foodVal + transportVal + activitiesVal);
+    return { saverTotal, stayVal, foodVal, transportVal, activitiesVal, othersVal };
+  }, [budget]);
+
   const optimizedItems = useMemo(() => {
     return [
       [
         "Stay",
-        `â‚¹${currency.format(Math.round(budgetItems[0].value * 0.85))}`,
-        `â‚¹${currency.format(budgetItems[0].value)}`,
+        `₹${currency.format(budgetSaverBreakdown.stayVal)}`,
+        `₹${currency.format(budgetItems[0].value)}`,
         Building2,
       ],
       [
         "Food",
-        `â‚¹${currency.format(Math.round(budgetItems[1].value * 0.9))}`,
-        `â‚¹${currency.format(budgetItems[1].value)}`,
+        `₹${currency.format(budgetSaverBreakdown.foodVal)}`,
+        `₹${currency.format(budgetItems[1].value)}`,
         Utensils,
       ],
       [
         "Transport",
-        `â‚¹${currency.format(Math.round(budgetItems[2].value * 0.88))}`,
-        `â‚¹${currency.format(budgetItems[2].value)}`,
+        `₹${currency.format(budgetSaverBreakdown.transportVal)}`,
+        `₹${currency.format(budgetItems[2].value)}`,
         Car,
       ],
       [
         "Activities",
-        `â‚¹${currency.format(Math.round(budgetItems[3].value * 0.92))}`,
-        `â‚¹${currency.format(budgetItems[3].value)}`,
+        `₹${currency.format(budgetSaverBreakdown.activitiesVal)}`,
+        `₹${currency.format(budgetItems[3].value)}`,
         Ticket,
       ],
       [
         "Others",
-        `â‚¹${currency.format(Math.round(budgetItems[4].value * 0.8))}`,
-        `â‚¹${currency.format(budgetItems[4].value)}`,
+        `₹${currency.format(budgetSaverBreakdown.othersVal)}`,
+        `₹${currency.format(budgetItems[4].value)}`,
         Briefcase,
       ],
     ];
-  }, [budgetItems]);
+  }, [budgetItems, budgetSaverBreakdown]);
 
   const isCurrentTripSaved = savedTrips.some(
     (t) =>
@@ -461,20 +605,27 @@ function AIPlanner() {
   }
 };
 
+  const generationTimersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      generationTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+      window.clearTimeout(toastTimer.current);
+    };
+  }, []);
+
   // Generate AI Trip with animated multi-step progression
   const handleGenerateTrip = () => {
+    generationTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+    generationTimersRef.current = [];
+
     setIsGenerating(true);
     setGenerationStep(1);
 
     const t1 = setTimeout(() => setGenerationStep(2), 350);
     const t2 = setTimeout(() => setGenerationStep(3), 700);
     const t3 = setTimeout(() => setGenerationStep(4), 1050);
-
-    setTimeout(() => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-
+    const t4 = setTimeout(() => {
       const newItinerary = generateSmartItinerary({
         region: selectedRegion,
         daysCount: durationDays,
@@ -487,9 +638,11 @@ function AIPlanner() {
 
       setItineraryDays(newItinerary);
       setIsGenerating(false);
-      showToast(`âœ¨ Generated ${durationDays}-Day AI plan for ${selectedRegion.name}!`);
+      showToast(`✨ Generated ${durationDays}-Day AI plan for ${selectedRegion.name}!`);
       setActiveTab("Itinerary");
     }, 1400);
+
+    generationTimersRef.current = [t1, t2, t3, t4];
   };
 
   // Single Day Regeneration
@@ -498,9 +651,9 @@ function AIPlanner() {
       if (d.day === dayNum) {
         return {
           ...d,
-          morning: `âœ¨ AI Refined: Sunrise walk & exploration of scenic lookouts near ${d.location}`,
-          afternoon: `âœ¨ AI Refined: Curated ${foodPreference} cultural lunch & handicraft trail`,
-          evening: `âœ¨ AI Refined: Sunset viewpoints & evening traditional musical leisure`,
+          morning: `✨ AI Refined: Sunrise walk & exploration of scenic lookouts near ${d.location}`,
+          afternoon: `✨ AI Refined: Curated ${foodPreference} cultural lunch & handicraft trail`,
+          evening: `✨ AI Refined: Sunset viewpoints & evening traditional musical leisure`,
         };
       }
       return d;
@@ -509,21 +662,33 @@ function AIPlanner() {
     showToast(`Day ${dayNum} itinerary regenerated!`);
   };
 
-  // Add an activity to a day
-  const handleAddActivityToItinerary = (activity) => {
+  // Add an activity to a chosen day (with duplicate guard)
+  const handleAddActivityToItinerary = (activity, dayNumber = 1) => {
     if (!itineraryDays.length) return;
-    const targetDay = 1;
+    const validDay = itineraryDays.some((d) => d.day === dayNumber)
+      ? dayNumber
+      : itineraryDays[0].day;
+    const targetObj = itineraryDays.find((d) => d.day === validDay);
+    if (
+      targetObj &&
+      String(targetObj.afternoon || "")
+        .toLowerCase()
+        .includes(activity.title.toLowerCase())
+    ) {
+      showToast(`"${activity.title}" is already in Day ${validDay}.`);
+      return;
+    }
     const updated = itineraryDays.map((d) => {
-      if (d.day === targetDay) {
+      if (d.day === validDay) {
         return {
           ...d,
-          afternoon: `${d.afternoon} â€¢ Added: ${activity.title}`,
+          afternoon: `${d.afternoon} • Added: ${activity.title}`,
         };
       }
       return d;
     });
     setItineraryDays(updated);
-    showToast(`Added "${activity.title}" to Day ${targetDay}!`);
+    showToast(`Added "${activity.title}" to Day ${validDay}!`);
     setActiveTab("Itinerary");
   };
 
@@ -532,7 +697,7 @@ function AIPlanner() {
       navigator
         .share({
           title: `Prakriti Trip to ${selectedRegion.name}`,
-          text: `Check out my customized ${durationDays}-day ${planMode} trip to ${selectedRegion.name} for â‚¹${currency.format(budget)}!`,
+          text: `Check out my customized ${durationDays}-day ${planMode} trip to ${selectedRegion.name} for ₹${currency.format(budget)}!`,
           url: window.location.href,
         })
         .catch(() => {});
@@ -580,7 +745,7 @@ function AIPlanner() {
     setIsBookModalOpen(false);
     setActiveDrawerTab("bookings");
     setIsSavedDrawerOpen(true);
-    showToast(`ðŸŽ‰ Booking ${bookingRef} Confirmed! A travel advisor will contact you.`);
+    showToast(`🎉 Booking ${bookingRef} Confirmed! A travel advisor will contact you.`);
   };
 
   // AI Co-Pilot Message Send
@@ -590,89 +755,234 @@ function AIPlanner() {
     if (!query || isAIChatLoading) return;
 
     const nextContext = { ...aiTripContext };
-
     const normalizedQuery = query.toLowerCase();
 
-    // Detect and retain the user's starting city.
+    const lastAssistantMsg = [...aiChatMessages]
+      .reverse()
+      .find((m) => m.sender === "assistant" && !m.isError);
+    const wasAwaitingStartingCity =
+      Boolean(nextContext.awaitingStartingCity) ||
+      Boolean(
+        lastAssistantMsg?.text &&
+          /kis\s+(?:city|shehar|shahar|jagah).*start|starting\s+city|which\s+city.*(?:start|depart|travel(?:l)?ing\s+from)|kahan\s+se\s+(?:trip|travel|start)/i.test(
+            lastAssistantMsg.text
+          )
+      );
+
+    const INVALID_STARTING_CITIES = new Set([
+      "kaha",
+      "kahan",
+      "kidhar",
+      "where",
+      "start",
+      "here",
+      "there",
+      "home",
+      "ghar",
+      "budget",
+      "airport",
+      "station",
+      "railway",
+      "railway station",
+      "bus stand",
+      "hotel",
+      "india",
+      "october",
+      "november",
+      "december",
+      "january",
+      "february",
+      "march",
+      "april",
+      "may",
+      "june",
+      "july",
+      "august",
+      "september",
+      "morning",
+      "evening",
+      "night",
+      "day",
+      "now",
+      "today",
+      "tomorrow",
+      "mein",
+      "me",
+      "hum",
+      "main",
+      "mai",
+      "mera",
+      "mere",
+      "apne",
+      "is",
+      "us",
+      "this",
+      "that",
+      "the",
+      "a",
+    ]);
+
+    const sanitizeCity = (raw) => {
+      if (!raw) return "";
+      const cleaned = raw
+        .trim()
+        .replace(/^(?:the|my|from|starting\s+from|city|shehar)\s+/i, "")
+        .replace(/\s+(?:se|hi|hai|hain|city|shehar|shahar|to|for)$/i, "")
+        .replace(/[.!?,]+$/g, "")
+        .trim();
+      if (
+        cleaned.length < 2 ||
+        cleaned.length > 35 ||
+        !/^[a-z][a-z\s.-]+$/i.test(cleaned) ||
+        INVALID_STARTING_CITIES.has(cleaned.toLowerCase()) ||
+        /\b(?:station|airport|stand|terminal|hotel|budget|trip|plan|days?|din)\b/i.test(
+          cleaned
+        )
+      ) {
+        return "";
+      }
+      return cleaned;
+    };
+
+    let extractedStartingCity = "";
+    let handledAsStartingCityReply = false;
+
+    // 1. Detect explicit starting city phrasing
     const startingCityPatterns = [
-      /\b(?:starting city|starting point|start city|from)\s+(?:is\s+)?([a-z][a-z\s.-]{1,35}?)(?=\s+(?:se|to|for|hai|hi|hoga|karunga|karungi|travel|trip)\b|[,!.]|$)/i,
-      /\b(?:main|mai|hum)\s+([a-z][a-z\s.-]{1,35}?)\s+se\b/i,
-      /^([a-z][a-z\s.-]{1,35}?)\s+se(?:\s+hi)?(?:\s|$|[,.!?])/i,
+      /\b(?:starting city|starting point|start city|departing from|starting from|travel(?:l)?ing from)\s*(?:is|:|-)?\s*([a-z][a-z\s.-]{1,35}?)(?=\s+(?:se|to|for|hai|hi|hoga|karunga|karungi|travel|trip|mein|me)\b|[,!.]|$)/i,
+      /\bfrom\s+([a-z][a-z\s.-]{1,30}?)\s+to\s+[a-z]/i,
+      /\b(?:main|mai|hum|i\s+am|i'm)\s+(?:from\s+)?([a-z][a-z\s.-]{1,30}?)\s+(?:se|to)\b/i,
+      /^([a-z][a-z\s.-]{1,30}?)\s+se(?:\s+(?:hi|start|nikl|chal|ja))?(?:\s|$|[,.!?])/i,
     ];
 
     for (const pattern of startingCityPatterns) {
       const match = query.match(pattern);
-
-      if (match?.[1]) {
-        nextContext.startingCity = match[1].trim();
+      const candidate = sanitizeCity(match?.[1]);
+      if (candidate) {
+        extractedStartingCity = candidate;
         break;
       }
     }
 
-    // Build destination keywords automatically from existing India data.
-    const regionKeywords = indiaRegions.flatMap((region) => [
-      {
-        name: region.name,
-        destination: region.name,
-        state: region.name,
-      },
-      ...(region.capital
-        ? [{
-            name: region.capital,
-            destination: region.capital,
-            state: region.name,
-          }]
-        : []),
-      ...(region.places || []).map((place) => ({
-        name: place,
-        destination: place,
-        state: region.name,
-      })),
-    ]);
-
-    const cityKeywords = destinations.map((item) => ({
-      name: item.name,
-      destination: item.name,
-      state: item.state,
-    }));
-
-    const allDestinationKeywords = [
-      ...regionKeywords,
-      ...cityKeywords,
-    ].sort((a, b) => b.name.length - a.name.length);
-
-    const matchedDestination = allDestinationKeywords.find((item) => {
-      const escapedName = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const pattern = new RegExp(`(^|[^a-z])${escapedName}($|[^a-z])`, "i");
-      return pattern.test(normalizedQuery);
-    });
-
-    if (matchedDestination) {
-      nextContext.destination = matchedDestination.destination;
-      nextContext.destinationState = matchedDestination.state;
+    // 2. If assistant just asked for the starting city and user gave a short city reply
+    if (!extractedStartingCity && wasAwaitingStartingCity) {
+      const words = query.replace(/[.!?,]+$/g, "").trim().split(/\s+/);
+      if (words.length >= 1 && words.length <= 4) {
+        const candidate = sanitizeCity(query);
+        if (candidate) {
+          extractedStartingCity = candidate;
+          handledAsStartingCityReply = true;
+        }
+      }
     }
 
-    const budgetMatch = query.match(
-      /(?:₹|rs\.?|inr)\s*([\d,]+)|([\d,]+)\s*(?:rupees|rs\.?|rupaye)/i
-    );
+    if (extractedStartingCity) {
+      nextContext.startingCity = extractedStartingCity;
+      nextContext.awaitingStartingCity = false;
+    } else if (wasAwaitingStartingCity) {
+      nextContext.awaitingStartingCity = true;
+    }
 
-    if (budgetMatch) {
-      const amount = Number(
-        (budgetMatch[1] || budgetMatch[2]).replace(/,/g, "")
+    // 3. Detect destination only when not simply replying with the starting city
+    if (!handledAsStartingCityReply) {
+      const regionKeywords = indiaRegions.flatMap((region) => [
+        {
+          name: region.name,
+          destination: region.name,
+          state: region.name,
+        },
+        ...(region.capital
+          ? [
+              {
+                name: region.capital,
+                destination: region.capital,
+                state: region.name,
+              },
+            ]
+          : []),
+        ...(region.places || []).map((place) => ({
+          name: place,
+          destination: place,
+          state: region.name,
+        })),
+      ]);
+
+      const cityKeywords = destinations.map((item) => ({
+        name: item.name,
+        destination: item.name,
+        state: item.state,
+      }));
+
+      const allDestinationKeywords = [...regionKeywords, ...cityKeywords].sort(
+        (a, b) => b.name.length - a.name.length
       );
 
-      if (Number.isFinite(amount) && amount > 0) {
+      // Strip the extracted starting city phrase before matching destination
+      const queryWithoutOrigin = extractedStartingCity
+        ? normalizedQuery.replace(
+            new RegExp(
+              `\\b(?:from\\s+|starting\\s+from\\s+)?${extractedStartingCity
+                .toLowerCase()
+                .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+se)?\\b`,
+              "i"
+            ),
+            " "
+          )
+        : normalizedQuery;
+
+      const matchedDestination = allDestinationKeywords.find((item) => {
+        const escapedName = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pattern = new RegExp(`(^|[^a-z])${escapedName}($|[^a-z])`, "i");
+        return pattern.test(queryWithoutOrigin);
+      });
+
+      if (matchedDestination) {
+        nextContext.destination = matchedDestination.destination;
+        nextContext.destinationState = matchedDestination.state;
+      }
+    }
+
+    // 4. Detect budget (supports ₹10000, Rs 10000, 10000 ka budget, budget 10000, 15k, etc.)
+    const budgetKMatch = query.match(/\b(\d+(?:\.\d+)?)\s*k\b/i);
+    const budgetExplicitMatch = query.match(
+      /(?:₹|rs\.?|inr|budget(?:\s*(?:is|hai|of|:|-))?)\s*([\d,]+)|([\d,]+)\s*(?:rupees|rs\.?|rupaye|ka\s+budget|budget)/i
+    );
+
+    if (budgetKMatch) {
+      const amount = Math.round(Number(budgetKMatch[1]) * 1000);
+      if (Number.isFinite(amount) && amount >= 500) {
+        nextContext.budget = amount;
+      }
+    } else if (budgetExplicitMatch) {
+      const amount = Number(
+        (budgetExplicitMatch[1] || budgetExplicitMatch[2]).replace(/,/g, "")
+      );
+      if (Number.isFinite(amount) && amount >= 500) {
         nextContext.budget = amount;
       }
     }
 
+    // 5. Detect duration
     const durationMatch = query.match(/(\d+)\s*(?:days?|din)\b/i);
-
     if (durationMatch) {
       const days = Number(durationMatch[1]);
-
       if (days > 0 && days <= 30) {
         nextContext.durationDays = days;
+      }
+    }
+
+    // 6. Detect travellers count
+    if (/\b(?:solo|alone|akela|akele|1\s*(?:person|traveller|traveler|banda))\b/i.test(query)) {
+      nextContext.travellers = "1 Traveller (Solo)";
+    } else {
+      const travellersMatch = query.match(
+        /(\d+)\s*(?:travellers?|travelers?|people|persons?|friends?|log|logo|bande|dost|members?|adults?)\b/i
+      );
+      if (travellersMatch) {
+        const count = Number(travellersMatch[1]);
+        if (count >= 1 && count <= 50) {
+          nextContext.travellers = `${count} ${count === 1 ? "Traveller" : "Travellers"}`;
+        }
       }
     }
 
@@ -687,10 +997,10 @@ function AIPlanner() {
       }),
     };
 
-    const previousHistory = aiChatMessages.map(({ sender, text }) => ({
-      sender,
-      text,
-    }));
+    // Exclude initial greeting and error messages from Gemini history
+    const previousHistory = aiChatMessages
+      .filter((msg) => !msg.isGreeting && !msg.isError)
+      .map(({ sender, text }) => ({ sender, text }));
 
     setAiChatMessages((prev) => [...prev, userMsg]);
     setAiChatInput("");
@@ -703,6 +1013,16 @@ function AIPlanner() {
         planDetails: nextContext,
         history: previousHistory,
       });
+
+      const assistantAskedCity =
+        /kis\s+(?:city|shehar|shahar|jagah).*start|starting\s+city|which\s+city.*(?:start|depart|travel(?:l)?ing\s+from)|kahan\s+se\s+(?:trip|travel|start)/i.test(
+          answer
+        );
+
+      setAiTripContext((prev) => ({
+        ...prev,
+        awaitingStartingCity: assistantAskedCity,
+      }));
 
       setAiChatMessages((prev) => [
         ...prev,
@@ -725,6 +1045,7 @@ function AIPlanner() {
             hour: "2-digit",
             minute: "2-digit",
           }),
+          isError: true,
         },
       ]);
     } finally {
@@ -875,6 +1196,7 @@ function AIPlanner() {
                             }
                             onClick={() => {
                               setSelectedRegion(getRegionByName(stateName));
+                              setSelectedDistrict("All");
                               setOpenMenu(null);
                               setDestinationSearch("");
                               showToast(`Destination: ${stateName}`);
@@ -903,6 +1225,7 @@ function AIPlanner() {
                             }
                             onClick={() => {
                               setSelectedRegion(getRegionByName(utName));
+                              setSelectedDistrict("All");
                               setOpenMenu(null);
                               setDestinationSearch("");
                               showToast(`Destination: ${utName}`);
@@ -1028,7 +1351,7 @@ function AIPlanner() {
             </label>
             <div className="budget-input">
               <IndianRupee size={20} />
-              <span>â‚¹{currency.format(budget)}</span>
+              <span>₹{currency.format(budget)}</span>
             </div>
             <input
               id="trip-budget"
@@ -1041,11 +1364,11 @@ function AIPlanner() {
             />
             <div className="budget-presets">
               {[
-                { label: "â‚¹15K", val: 15000 },
-                { label: "â‚¹35K", val: 35000 },
-                { label: "â‚¹65K", val: 65000 },
-                { label: "â‚¹1.2L", val: 120000 },
-                { label: "â‚¹2.0L", val: 200000 },
+                { label: "₹15K", val: 15000 },
+                { label: "₹35K", val: 35000 },
+                { label: "₹65K", val: 65000 },
+                { label: "₹1.2L", val: 120000 },
+                { label: "₹2.0L", val: 200000 },
               ].map((chip) => (
                 <button
                   key={chip.val}
@@ -1055,7 +1378,7 @@ function AIPlanner() {
                   }
                   onClick={() => {
                     setBudget(chip.val);
-                    showToast(`Set budget to â‚¹${currency.format(chip.val)}`);
+                    showToast(`Set budget to ₹${currency.format(chip.val)}`);
                   }}
                 >
                   {chip.label}
@@ -1124,30 +1447,21 @@ function AIPlanner() {
                 title="Budget Saver"
                 detail="Hostels & Shared Transit"
                 active={planMode === "Budget Saver"}
-                onClick={() => {
-                  setPlanMode("Budget Saver");
-                  showToast("Switched to Budget Saver mode");
-                }}
+                onClick={() => handleSelectPlanMode("Budget Saver")}
               />
               <PlanOption
                 Icon={Briefcase}
                 title="Balanced"
                 detail="Comfort Resorts & Cabs"
                 active={planMode === "Balanced"}
-                onClick={() => {
-                  setPlanMode("Balanced");
-                  showToast("Switched to Balanced mode");
-                }}
+                onClick={() => handleSelectPlanMode("Balanced")}
               />
               <PlanOption
                 Icon={Crown}
                 title="Luxury"
                 detail="5-Star Stays & Private SUV"
                 active={planMode === "Luxury"}
-                onClick={() => {
-                  setPlanMode("Luxury");
-                  showToast("Switched to Luxury mode");
-                }}
+                onClick={() => handleSelectPlanMode("Luxury")}
               />
             </div>
             <div className="custom-note">
@@ -1168,13 +1482,13 @@ function AIPlanner() {
             <div className="trip-overlay">
               <div className="ai-badge">
                 <Sparkles size={14} />
-                AI Generated Trip â€¢ {selectedRegion.type}
+                AI Generated Trip • {selectedRegion.type}
               </div>
               <h2>
                 {durationDays}-Day {selectedRegion.name} Journey
               </h2>
               <p>
-                {selectedRegion.places?.slice(0, 4).join(" â€¢ ") ||
+                {selectedRegion.places?.slice(0, 4).join(" • ") ||
                   selectedRegion.capital}
               </p>
               <div className="trip-tags">
@@ -1192,7 +1506,7 @@ function AIPlanner() {
                 </span>
                 <span>
                   <IndianRupee size={13} />
-                  Est: â‚¹{currency.format(totalEstimated)}
+                  Est: ₹{currency.format(totalEstimated)}
                 </span>
               </div>
             </div>
@@ -1257,6 +1571,7 @@ function AIPlanner() {
             {activeTab === "Stay" && (
               <StayTab
                 region={selectedRegion}
+                district={selectedDistrict}
                 planMode={planMode}
                 travellersCount={travellersCount}
                 selectedHotel={selectedHotel}
@@ -1270,6 +1585,7 @@ function AIPlanner() {
             {activeTab === "Food" && (
               <FoodTab
                 region={selectedRegion}
+                district={selectedDistrict}
                 foodPreference={foodPreference}
               />
             )}
@@ -1277,15 +1593,19 @@ function AIPlanner() {
             {activeTab === "Transport" && (
               <TransportTab
                 region={selectedRegion}
+                district={selectedDistrict}
                 planMode={planMode}
-                onAction={(m) => showToast(m)}
               />
             )}
 
             {activeTab === "Activities" && (
               <ActivitiesTab
                 region={selectedRegion}
-                onAdd={(act) => handleAddActivityToItinerary(act)}
+                district={selectedDistrict}
+                itineraryDays={itineraryDays}
+                onAdd={(act, dayNum) =>
+                  handleAddActivityToItinerary(act, dayNum)
+                }
               />
             )}
 
@@ -1299,8 +1619,7 @@ function AIPlanner() {
                 planMode={planMode}
                 onSwitchTab={(t) => setActiveTab(t)}
                 onOptimize={() => {
-                  setPlanMode("Budget Saver");
-                  showToast("Switched to Budget Saver to lower expenses!");
+                  handleSelectPlanMode("Budget Saver");
                 }}
               />
             )}
@@ -1337,11 +1656,11 @@ function AIPlanner() {
                 <strong>
                   {remaining < 0 ? "Estimated (Exceeds Budget)" : "Estimated Total"}
                 </strong>
-                <b>â‚¹{currency.format(totalEstimated)}</b>
+                <b>₹{currency.format(totalEstimated)}</b>
                 <small>
                   {remaining < 0
-                    ? `Exceeds by â‚¹${currency.format(Math.abs(remaining))}`
-                    : `Within budget by â‚¹${currency.format(remaining)}`}
+                    ? `Exceeds by ₹${currency.format(Math.abs(remaining))}`
+                    : `Within budget by ₹${currency.format(remaining)}`}
                 </small>
               </div>
               {optimizedItems.map(([name, , current, Icon]) => (
@@ -1352,9 +1671,15 @@ function AIPlanner() {
             <div className="cost-box optimized">
               <div>
                 <strong>Budget Saver Mode</strong>
-                <b>â‚¹{currency.format(Math.round(totalEstimated * 0.85))}</b>
+                <b>₹{currency.format(budgetSaverBreakdown.saverTotal)}</b>
                 <small>
-                  Save ~â‚¹{currency.format(Math.round(totalEstimated * 0.15))}
+                  {planMode === "Budget Saver"
+                    ? `Active • Saving ₹${currency.format(
+                        Math.max(0, Number(budget) - budgetSaverBreakdown.saverTotal)
+                      )} vs target budget`
+                    : `Save ₹${currency.format(
+                        Math.max(0, totalEstimated - budgetSaverBreakdown.saverTotal)
+                      )} vs current tier`}
                 </small>
               </div>
               {optimizedItems.map(([name, optimized, , Icon]) => (
@@ -1368,13 +1693,18 @@ function AIPlanner() {
               ))}
               <button
                 type="button"
-                onClick={() => {
-                  setPlanMode("Budget Saver");
-                  showToast("Applied Budget Saver plan!");
-                }}
+                disabled={planMode === "Budget Saver"}
+                onClick={() => handleSelectPlanMode("Budget Saver")}
+                style={
+                  planMode === "Budget Saver"
+                    ? { opacity: 0.8, cursor: "default" }
+                    : undefined
+                }
               >
                 <Check size={17} />
-                Apply Budget Saver
+                {planMode === "Budget Saver"
+                  ? "Budget Saver Active"
+                  : "Apply Budget Saver"}
               </button>
             </div>
           </section>
@@ -1451,13 +1781,19 @@ function AIPlanner() {
                 <Sparkles size={20} color="#e77b00" />
                 <div>
                   <h3>AI Travel Co-Pilot</h3>
-                  <small>Grounded in {selectedRegion.name} Insights</small>
+                  <small>
+                    Grounded in {aiTripContext.destination || selectedRegion.name}
+                    {aiTripContext.startingCity
+                      ? ` • From ${aiTripContext.startingCity}`
+                      : " Insights"}
+                  </small>
                 </div>
               </div>
               <button
                 type="button"
                 className="drawer-close-btn"
                 onClick={() => setIsAIChatOpen(false)}
+                aria-label="Close AI Travel Co-Pilot"
               >
                 <X size={20} />
               </button>
@@ -1465,8 +1801,15 @@ function AIPlanner() {
 
             <div className="copilot-body">
               {aiChatMessages.map((msg, idx) => (
-                <div key={idx} className={`copilot-message ${msg.sender}`}>
-                  <div className="copilot-bubble">{msg.text}</div>
+                <div
+                  key={idx}
+                  className={`copilot-message ${msg.sender}${msg.isError ? " is-error" : ""}`}
+                >
+                  <div className="copilot-bubble">
+                    {msg.sender === "assistant"
+                      ? renderCoPilotText(msg.text)
+                      : msg.text}
+                  </div>
                   <span className="copilot-time">{msg.time}</span>
                 </div>
               ))}
@@ -1489,7 +1832,7 @@ function AIPlanner() {
                     handleSendAIChat(`What's the weather and best clothing in ${selectedRegion.name}?`)
                   }
                 >
-                  ðŸŒ¤ What's the weather & dress code?
+                  🌤 What's the weather & dress code?
                 </button>
                 <button
                   type="button"
@@ -1499,7 +1842,7 @@ function AIPlanner() {
                     handleSendAIChat(`Recommend best ${foodPreference} local specialties in ${selectedRegion.name}`)
                   }
                 >
-                  ðŸ½ Top authentic {foodPreference} dishes?
+                  🍽 Top authentic {foodPreference} dishes?
                 </button>
                 <button
                   type="button"
@@ -1509,9 +1852,10 @@ function AIPlanner() {
                     handleSendAIChat(`How to get from airport/railway station into ${selectedRegion.name}?`)
                   }
                 >
-                  ðŸš• Transit tips & airport taxi rates?
+                  🚕 Transit tips & airport taxi rates?
                 </button>
               </div>
+              <div ref={copilotEndRef} />
             </div>
 
             <form
@@ -1523,7 +1867,7 @@ function AIPlanner() {
             >
               <input
                 type="text"
-                placeholder={`Ask about ${selectedRegion.name}...`}
+                placeholder={`Ask about ${aiTripContext.destination || selectedRegion.name}...`}
                 value={aiChatInput}
                 disabled={isAIChatLoading}
                 onChange={(e) => setAiChatInput(e.target.value)}
@@ -1597,7 +1941,7 @@ function AIPlanner() {
                 ) : (
                   savedTrips.map((trip, idx) => (
                     <div
-                      key={`${trip.id}-${idx}`}
+                      key={trip._id || trip.tripKey || `${trip.id}-${idx}`}
                       className="saved-trip-item"
                     >
                       <img src={trip.heroImage} alt={trip.name} />
@@ -1608,42 +1952,71 @@ function AIPlanner() {
                         <p className="saved-date">{trip.dates}</p>
                         <div className="saved-tags">
                           <span>{trip.planMode}</span>
-                          <span>â‚¹{currency.format(trip.budget)}</span>
+                          <span>₹{currency.format(trip.budget)}</span>
                         </div>
                         <div className="saved-item-actions">
                           <button
                             type="button"
                             className="load-trip-btn"
                             onClick={() => {
-                              setSelectedRegion(getRegionByName(trip.name));
-                              setBudget(trip.budget);
-                              setPlanMode(trip.planMode);
-                              if (trip.durationDays) {
-                                setDurationDays(trip.durationDays);
+                              const nextRegion = getRegionByName(trip.name);
+                              const nextDays = Number(trip.durationDays) || durationDays;
+                              const nextMode = trip.planMode || planMode;
+                              const nextBudget = Number(trip.budget);
+                              const nextPrompt = trip.customPrompt ?? "";
+
+                              setSelectedRegion(nextRegion);
+                              setSelectedDistrict("All");
+                              if (Number.isFinite(nextBudget) && nextBudget > 0) {
+                                setBudget(nextBudget);
                               }
+                              setPlanMode(nextMode);
+                              setDurationDays(nextDays);
+                              if (trip.dates) {
+                                setTravelDates(trip.dates);
+                              }
+                              setCustomPrompt(nextPrompt);
+                              setItineraryDays(
+                                generateSmartItinerary({
+                                  region: nextRegion,
+                                  daysCount: nextDays,
+                                  interests,
+                                  customPrompt: nextPrompt,
+                                  planMode: nextMode,
+                                  foodPreference,
+                                  district: "All",
+                                })
+                              );
                               setIsSavedDrawerOpen(false);
                               showToast(`Loaded saved trip to ${trip.name}`);
                             }}
                           >
                             View Plan
                           </button>
-                          onClick={async () => {
-  try {
-    if (!trip._id) {
-      showToast("Invalid saved trip ID");
-      return;
-    }
+                          <button
+                            type="button"
+                            className="delete-trip-btn"
+                            aria-label="Remove saved trip"
+                            onClick={async () => {
+                              try {
+                                if (!trip._id) {
+                                  showToast("Invalid saved trip ID");
+                                  return;
+                                }
 
-    await deleteSavedTripFromServer(trip._id);
+                                await deleteSavedTripFromServer(trip._id);
 
-    const updatedTrips = await fetchSavedTrips();
-    setSavedTrips(updatedTrips);
+                                const updatedTrips = await fetchSavedTrips();
+                                setSavedTrips(updatedTrips);
 
-    showToast("Trip removed from saved");
-  } catch (error) {
-    showToast(error.message || "Unable to delete trip");
-  }
-}}
+                                showToast("Trip removed from saved");
+                              } catch (error) {
+                                showToast(error.message || "Unable to delete trip");
+                              }
+                            }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -1673,14 +2046,14 @@ function AIPlanner() {
                         <strong>Traveler:</strong> {b.leadName} ({b.phone})
                       </p>
                       <p>
-                        <strong>Duration:</strong> {b.durationDays} Days â€¢{" "}
+                        <strong>Duration:</strong> {b.durationDays} Days •{" "}
                         {b.travellers}
                       </p>
                       <p>
                         <strong>Selected Stay:</strong> {b.hotelName}
                       </p>
                       <div className="booking-voucher-price">
-                        Total Amount: â‚¹{currency.format(b.totalAmount)}
+                        Total Amount: ₹{currency.format(b.totalAmount)}
                       </div>
                     </div>
                   </div>
@@ -1770,7 +2143,7 @@ function AIPlanner() {
                     </strong>
                     <span>{selectedRegion.tagline}</span>
                     <small>
-                      {travelDates} â€¢ {travellers}
+                      {travelDates} • {travellers}
                     </small>
                   </div>
                 </div>
@@ -1789,7 +2162,7 @@ function AIPlanner() {
                   <div>
                     <span>Estimated Total</span>
                     <strong className="price-highlight">
-                      â‚¹{currency.format(totalEstimated)}
+                      ₹{currency.format(totalEstimated)}
                     </strong>
                   </div>
                 </div>
@@ -1884,7 +2257,7 @@ function ItineraryTab({
             {durationDays}-Day Curated Itinerary: {region.name}
           </h2>
           <p>
-            Personalized for <strong>{region.name}</strong> â€¢ Focus:{" "}
+            Personalized for <strong>{region.name}</strong> • Focus:{" "}
             {customPrompt || interests.join(", ") || "All Sights"}
           </p>
         </div>
@@ -1902,7 +2275,7 @@ function ItineraryTab({
           <article key={item.day} className="day-card">
             <div className="day-badge">
               <span>DAY</span>
-              <strong>0{item.day}</strong>
+              <strong>{String(item.day).padStart(2, "0")}</strong>
             </div>
 
             <div className="day-content">
@@ -1910,7 +2283,7 @@ function ItineraryTab({
                 <div>
                   <h3>{item.title}</h3>
                   <small style={{ color: "#5a6b5e", fontSize: "11px" }}>
-                    ðŸ“ {item.location} â€¢ Est. Cost: â‚¹
+                    📍 {item.location} • Est. Cost: ₹
                     {currency.format(item.estimatedCost)}
                   </small>
                 </div>
@@ -1968,12 +2341,102 @@ function ItineraryTab({
 
 function StayTab({
   region,
+  district,
   planMode,
   travellersCount,
   selectedHotel,
   onSelectHotel,
 }) {
   const stays = region.stays || [];
+  const cityOptions = useMemo(() => {
+    const list = [];
+    if (district && district !== "All") list.push(district);
+    (region.places || []).forEach((p) => {
+      if (p && !list.some((x) => x.toLowerCase() === p.toLowerCase())) {
+        list.push(p);
+      }
+    });
+    if (list.length === 0) list.push(region.capital || region.name);
+    return list;
+  }, [district, region.places, region.capital, region.name]);
+
+  const [selectedCity, setSelectedCity] = useState(cityOptions[0]);
+  const [liveStays, setLiveStays] = useState([]);
+  const [mapsAllUrl, setMapsAllUrl] = useState("");
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [liveError, setLiveError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(12);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    setSelectedCity(cityOptions[0]);
+    setCategoryFilter("All");
+    setSearchTerm("");
+    setVisibleCount(12);
+  }, [cityOptions]);
+
+  useEffect(() => {
+    let active = true;
+    const targetCity = selectedCity || cityOptions[0];
+    if (!targetCity) return;
+
+    setLoadingLive(true);
+    setLiveError("");
+
+    fetchLivePlaces({
+      place: targetCity,
+      state: region.name,
+      type: "stay",
+    })
+      .then((data) => {
+        if (!active) return;
+        setLiveStays(data.places || []);
+        setMapsAllUrl(data.googleMapsAllUrl || "");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLiveStays([]);
+        setLiveError(err.message || "Unable to load live hotels right now.");
+      })
+      .finally(() => {
+        if (active) setLoadingLive(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedCity, region.name, cityOptions, reloadTick]);
+
+  const categoryOptions = useMemo(() => {
+    const counts = new Map();
+    liveStays.forEach((item) => {
+      const cat = item.category || "Hotel";
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    return ["All", ...Array.from(counts.keys())];
+  }, [liveStays]);
+
+  const filteredLiveStays = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return liveStays.filter((item) => {
+      const catOk =
+        categoryFilter === "All" || item.category === categoryFilter;
+      const textOk =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.address || "").toLowerCase().includes(q) ||
+        (item.category || "").toLowerCase().includes(q);
+      return catOk && textOk;
+    });
+  }, [liveStays, searchTerm, categoryFilter]);
+
+  const fallbackMapsUrl =
+    mapsAllUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `hotels and stays in ${selectedCity}, ${region.name}`
+    )}`;
 
   return (
     <section className="tab-pane stay-workspace">
@@ -1981,7 +2444,7 @@ function StayTab({
         <div>
           <h2>Recommended Accommodations in {region.name}</h2>
           <p>
-            Vetted hotels, boutique heritage havelis & resorts ({planMode} tier â€¢{" "}
+            Featured stays &amp; live hotels across {region.name} ({planMode} tier •{" "}
             {travellersCount} {travellersCount === 1 ? "guest" : "guests"})
           </p>
         </div>
@@ -2047,12 +2510,320 @@ function StayTab({
           );
         })}
       </div>
+
+      {/* LIVE HOTELS & STAYS DIRECTORY */}
+      <div className="live-places-section">
+        <div className="live-places-header">
+          <div>
+            <h3>
+              <Hotel size={19} /> All Hotels &amp; Stays in {selectedCity}
+            </h3>
+            <p>
+              Real-time directory via OpenStreetMap • Open Google Maps for live
+              prices, ratings &amp; bookings.
+            </p>
+          </div>
+          <a
+            href={fallbackMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="live-maps-all-btn"
+          >
+            <ExternalLink size={15} />
+            View All on Google Maps
+          </a>
+        </div>
+
+        <div className="live-city-pills" aria-label="Choose city">
+          {cityOptions.map((city) => (
+            <button
+              key={city}
+              type="button"
+              className={`live-pill ${
+                selectedCity === city ? "active" : ""
+              }`}
+              onClick={() => {
+                setSelectedCity(city);
+                setCategoryFilter("All");
+                setVisibleCount(12);
+              }}
+            >
+              {city}
+            </button>
+          ))}
+        </div>
+
+        <div className="live-toolbar">
+          <div className="live-search-box">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder={`Search hotels, resorts or guest houses in ${selectedCity}...`}
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setVisibleCount(12);
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="live-refresh-btn"
+            onClick={() => setReloadTick((t) => t + 1)}
+            disabled={loadingLive}
+          >
+            <RefreshCw size={14} className={loadingLive ? "live-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+
+        {categoryOptions.length > 2 && (
+          <div className="live-category-pills">
+            {categoryOptions.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className={`live-pill small ${
+                  categoryFilter === cat ? "active" : ""
+                }`}
+                onClick={() => {
+                  setCategoryFilter(cat);
+                  setVisibleCount(12);
+                }}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loadingLive ? (
+          <div className="live-state-box">
+            <LoaderCircle size={24} className="live-spin" />
+            <span>Loading real hotels &amp; stays in {selectedCity}...</span>
+          </div>
+        ) : liveError ? (
+          <div className="live-state-box error">
+            <span>{liveError}</span>
+            <a
+              href={fallbackMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="live-maps-inline-link"
+            >
+              Open Google Maps instead
+            </a>
+          </div>
+        ) : filteredLiveStays.length === 0 ? (
+          <div className="live-state-box">
+            <span>
+              No matching stays found in OpenStreetMap for {selectedCity}.
+            </span>
+            <a
+              href={fallbackMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="live-maps-inline-link"
+            >
+              Browse all hotels on Google Maps
+            </a>
+          </div>
+        ) : (
+          <>
+            <p className="live-result-count">
+              Showing {Math.min(visibleCount, filteredLiveStays.length)} of{" "}
+              {filteredLiveStays.length} stays in {selectedCity}
+            </p>
+            <div className="live-places-grid">
+              {filteredLiveStays.slice(0, visibleCount).map((stay) => {
+                const isSelected = selectedHotel?.name === stay.name;
+                return (
+                  <article
+                    key={stay.id}
+                    className={
+                      isSelected ? "live-place-card selected" : "live-place-card"
+                    }
+                  >
+                    <div className="live-place-top">
+                      <span className="live-cat-badge">{stay.category}</span>
+                      {stay.stars && (
+                        <span className="live-star-badge">
+                          <Star size={12} fill="currentColor" /> {stay.stars}★
+                        </span>
+                      )}
+                    </div>
+                    <h4>{stay.name}</h4>
+                    <p className="live-place-address">
+                      <MapPin size={13} /> {stay.address}
+                    </p>
+                    {stay.amenities?.length > 0 && (
+                      <div className="stay-amenities live-amenities">
+                        {stay.amenities.map((am) => (
+                          <span key={am}>{am}</span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="live-meta-links">
+                      {stay.phone && (
+                        <span>
+                          <Phone size={12} /> {stay.phone}
+                        </span>
+                      )}
+                      {stay.website && /^https?:\/\//i.test(stay.website) && (
+                        <a
+                          href={stay.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Globe size={12} /> Website
+                        </a>
+                      )}
+                    </div>
+                    <div className="live-card-actions">
+                      <button
+                        type="button"
+                        className="select-stay-btn"
+                        style={{
+                          background: isSelected ? "#0a5629" : undefined,
+                        }}
+                        onClick={() =>
+                          onSelectHotel({
+                            name: stay.name,
+                            type: stay.category,
+                            price: "Check live rates",
+                            rating: stay.stars || "OSM",
+                            mapsUrl: stay.mapsUrl,
+                          })
+                        }
+                      >
+                        {isSelected ? "Selected" : "Select Stay"}
+                      </button>
+                      <a
+                        href={stay.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="live-action-link"
+                      >
+                        <ExternalLink size={13} />
+                        Rates / Map
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            {filteredLiveStays.length > visibleCount && (
+              <div className="live-show-more-wrap">
+                <button
+                  type="button"
+                  className="live-show-more-btn"
+                  onClick={() => setVisibleCount((c) => c + 12)}
+                >
+                  Show More ({filteredLiveStays.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
 
-function FoodTab({ region, foodPreference }) {
+function FoodTab({ region, district, foodPreference }) {
   const foods = region.foods || [];
+  const cityOptions = useMemo(() => {
+    const list = [];
+    if (district && district !== "All") list.push(district);
+    (region.places || []).forEach((p) => {
+      if (p && !list.some((x) => x.toLowerCase() === p.toLowerCase())) {
+        list.push(p);
+      }
+    });
+    if (list.length === 0) list.push(region.capital || region.name);
+    return list;
+  }, [district, region.places, region.capital, region.name]);
+
+  const [selectedCity, setSelectedCity] = useState(cityOptions[0]);
+  const [liveFoods, setLiveFoods] = useState([]);
+  const [mapsAllUrl, setMapsAllUrl] = useState("");
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [liveError, setLiveError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(12);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    setSelectedCity(cityOptions[0]);
+    setCategoryFilter("All");
+    setSearchTerm("");
+    setVisibleCount(12);
+  }, [cityOptions]);
+
+  useEffect(() => {
+    let active = true;
+    const targetCity = selectedCity || cityOptions[0];
+    if (!targetCity) return;
+
+    setLoadingLive(true);
+    setLiveError("");
+
+    fetchLivePlaces({
+      place: targetCity,
+      state: region.name,
+      type: "food",
+    })
+      .then((data) => {
+        if (!active) return;
+        setLiveFoods(data.places || []);
+        setMapsAllUrl(data.googleMapsAllUrl || "");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLiveFoods([]);
+        setLiveError(
+          err.message || "Unable to load live restaurants right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingLive(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedCity, region.name, cityOptions, reloadTick]);
+
+  const categoryOptions = useMemo(() => {
+    const counts = new Map();
+    liveFoods.forEach((item) => {
+      const cat = item.category || "Restaurant";
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    return ["All", ...Array.from(counts.keys())];
+  }, [liveFoods]);
+
+  const filteredLiveFoods = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return liveFoods.filter((item) => {
+      const catOk =
+        categoryFilter === "All" || item.category === categoryFilter;
+      const textOk =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.address || "").toLowerCase().includes(q) ||
+        (item.cuisine || "").toLowerCase().includes(q) ||
+        (item.category || "").toLowerCase().includes(q);
+      return catOk && textOk;
+    });
+  }, [liveFoods, searchTerm, categoryFilter]);
+
+  const fallbackMapsUrl =
+    mapsAllUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `restaurants and cafes in ${selectedCity}, ${region.name}`
+    )}`;
 
   return (
     <section className="tab-pane food-workspace">
@@ -2060,7 +2831,7 @@ function FoodTab({ region, foodPreference }) {
         <div>
           <h2>Authentic Flavors of {region.name}</h2>
           <p>
-            Local specialties & celebrated culinary spots â€¢ Filter:{" "}
+            Signature local dishes &amp; live restaurants • Filter:{" "}
             <strong>{foodPreference}</strong>
           </p>
         </div>
@@ -2071,8 +2842,8 @@ function FoodTab({ region, foodPreference }) {
         <div>
           <strong>Filtered for {foodPreference} Travelers</strong>
           <p>
-            All highlighted dishes and recommendations accommodate your{" "}
-            {foodPreference.toLowerCase()} dietary preferences.
+            Check restaurant cuisine &amp; dietary tags below, or verify menus on
+            Google Maps before visiting.
           </p>
         </div>
       </div>
@@ -2096,21 +2867,243 @@ function FoodTab({ region, foodPreference }) {
           </article>
         ))}
       </div>
+
+      {/* LIVE RESTAURANTS & CAFES DIRECTORY */}
+      <div className="live-places-section">
+        <div className="live-places-header">
+          <div>
+            <h3>
+              <Utensils size={19} /> All Restaurants &amp; Cafes in{" "}
+              {selectedCity}
+            </h3>
+            <p>
+              Real-time directory via OpenStreetMap • Open Google Maps for live
+              ratings, menus &amp; reviews.
+            </p>
+          </div>
+          <a
+            href={fallbackMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="live-maps-all-btn"
+          >
+            <ExternalLink size={15} />
+            View All on Google Maps
+          </a>
+        </div>
+
+        <div className="live-city-pills" aria-label="Choose city">
+          {cityOptions.map((city) => (
+            <button
+              key={city}
+              type="button"
+              className={`live-pill ${
+                selectedCity === city ? "active" : ""
+              }`}
+              onClick={() => {
+                setSelectedCity(city);
+                setCategoryFilter("All");
+                setVisibleCount(12);
+              }}
+            >
+              {city}
+            </button>
+          ))}
+        </div>
+
+        <div className="live-toolbar">
+          <div className="live-search-box">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder={`Search restaurants, cafes or cuisines in ${selectedCity}...`}
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setVisibleCount(12);
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="live-refresh-btn"
+            onClick={() => setReloadTick((t) => t + 1)}
+            disabled={loadingLive}
+          >
+            <RefreshCw size={14} className={loadingLive ? "live-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+
+        {categoryOptions.length > 2 && (
+          <div className="live-category-pills">
+            {categoryOptions.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className={`live-pill small ${
+                  categoryFilter === cat ? "active" : ""
+                }`}
+                onClick={() => {
+                  setCategoryFilter(cat);
+                  setVisibleCount(12);
+                }}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loadingLive ? (
+          <div className="live-state-box">
+            <LoaderCircle size={24} className="live-spin" />
+            <span>
+              Loading real restaurants &amp; cafes in {selectedCity}...
+            </span>
+          </div>
+        ) : liveError ? (
+          <div className="live-state-box error">
+            <span>{liveError}</span>
+            <a
+              href={fallbackMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="live-maps-inline-link"
+            >
+              Open Google Maps instead
+            </a>
+          </div>
+        ) : filteredLiveFoods.length === 0 ? (
+          <div className="live-state-box">
+            <span>
+              No matching restaurants found in OpenStreetMap for {selectedCity}.
+            </span>
+            <a
+              href={fallbackMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="live-maps-inline-link"
+            >
+              Browse all restaurants on Google Maps
+            </a>
+          </div>
+        ) : (
+          <>
+            <p className="live-result-count">
+              Showing {Math.min(visibleCount, filteredLiveFoods.length)} of{" "}
+              {filteredLiveFoods.length} dining spots in {selectedCity}
+            </p>
+            <div className="live-places-grid">
+              {filteredLiveFoods.slice(0, visibleCount).map((spot) => (
+                <article key={spot.id} className="live-place-card">
+                  <div className="live-place-top">
+                    <span className="live-cat-badge">{spot.category}</span>
+                    {spot.isPureVeg ? (
+                      <span className="live-diet-badge">Pure Veg</span>
+                    ) : spot.isVegan ? (
+                      <span className="live-diet-badge">Vegan</span>
+                    ) : spot.isVegFriendly ? (
+                      <span className="live-diet-badge">Veg Friendly</span>
+                    ) : null}
+                  </div>
+                  <h4>{spot.name}</h4>
+                  {spot.cuisine && (
+                    <p className="live-cuisine-line">Cuisine: {spot.cuisine}</p>
+                  )}
+                  <p className="live-place-address">
+                    <MapPin size={13} /> {spot.address}
+                  </p>
+                  {spot.amenities?.length > 0 && (
+                    <div className="stay-amenities live-amenities">
+                      {spot.amenities.map((am) => (
+                        <span key={am}>{am}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="live-meta-links">
+                    {spot.phone && (
+                      <span>
+                        <Phone size={12} /> {spot.phone}
+                      </span>
+                    )}
+                    {spot.openingHours && <span>{spot.openingHours}</span>}
+                  </div>
+                  <div className="live-card-actions">
+                    <a
+                      href={spot.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="select-stay-btn"
+                      style={{ textAlign: "center", textDecoration: "none" }}
+                    >
+                      Reviews / Menu
+                    </a>
+                    <a
+                      href={spot.directionsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="live-action-link"
+                    >
+                      <ExternalLink size={13} />
+                      Directions
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {filteredLiveFoods.length > visibleCount && (
+              <div className="live-show-more-wrap">
+                <button
+                  type="button"
+                  className="live-show-more-btn"
+                  onClick={() => setVisibleCount((c) => c + 12)}
+                >
+                  Show More ({filteredLiveFoods.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
 
-function TransportTab({ region, planMode, onAction }) {
+function TransportTab({ region, district, planMode }) {
   const t = region.transport || {};
+  const targetPlace =
+    district && district !== "All"
+      ? `${district}, ${region.name}`
+      : region.places?.[0]
+        ? `${region.places[0]}, ${region.name}`
+        : region.name;
+
+  const flightSearchUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(
+    `flights to ${targetPlace}`
+  )}`;
+  const trainSearchUrl = `https://www.irctc.co.in/nget/train-search`;
+  const railMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `railway station in ${targetPlace}`
+  )}`;
+  const airportMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `airport near ${targetPlace}`
+  )}`;
+  const busStandMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `bus stand in ${targetPlace}`
+  )}`;
+  const drivingMapUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+    targetPlace
+  )}&travelmode=driving`;
 
   return (
     <section className="tab-pane transport-workspace">
       <div className="pane-intro">
         <div>
-          <h2>Transit & Connectivity to {region.name}</h2>
+          <h2>Transit &amp; Connectivity to {region.name}</h2>
           <p>
-            How to reach, intercity transit, and local transfer guide ({planMode}{" "}
-            tier)
+            How to reach, live hubs &amp; local transfer guide for{" "}
+            <strong>{targetPlace}</strong> ({planMode} tier)
           </p>
         </div>
       </div>
@@ -2120,16 +3113,19 @@ function TransportTab({ region, planMode, onAction }) {
           <div className="transport-icon-wrap air">
             <Plane size={24} />
           </div>
-          <h3>Flight & Airport Access</h3>
+          <h3>Flight &amp; Airport Access</h3>
           <p>
             {t.air || "Nearest domestic / international airport connections"}
           </p>
-          <button
-            type="button"
-            onClick={() => onAction(`Flight routes for ${region.name} loaded`)}
+          <a
+            href={flightSearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transport-card-link"
           >
-            Check Flight Options
-          </button>
+            <ExternalLink size={14} />
+            Check Flights on Google Flights
+          </a>
         </div>
 
         <div className="transport-card">
@@ -2141,47 +3137,212 @@ function TransportTab({ region, planMode, onAction }) {
             {t.rail ||
               "Key railway junctions with Vande Bharat / Express trains"}
           </p>
-          <button
-            type="button"
-            onClick={() => onAction(`Train schedules for ${region.name} loaded`)}
+          <a
+            href={trainSearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transport-card-link"
           >
-            Check Train Schedules
-          </button>
+            <ExternalLink size={14} />
+            Search Trains on IRCTC
+          </a>
         </div>
 
         <div className="transport-card">
           <div className="transport-icon-wrap road">
             <Car size={24} />
           </div>
-          <h3>Road & Highway Routes</h3>
+          <h3>Road, Cabs &amp; Rentals</h3>
           <p>
             {t.road ||
               "Connected via national highways & state express corridors"}
           </p>
-          <button
-            type="button"
-            onClick={() => onAction(`Rental cab rates for ${region.name} loaded`)}
-          >
-            Book Private Cab
-          </button>
+          <div className="transport-hub-links">
+            <Link to="/transport" className="transport-card-link primary">
+              Explore Cabs, Bus &amp; Scooty Rentals
+            </Link>
+            <a
+              href={drivingMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transport-card-link"
+            >
+              <ExternalLink size={14} />
+              Driving Route on Google Maps
+            </a>
+          </div>
+        </div>
+
+        <div className="transport-card">
+          <div className="transport-icon-wrap hubs">
+            <MapPin size={24} />
+          </div>
+          <h3>Live Transit Hubs</h3>
+          <p>
+            Find the nearest airports, railway junctions, and bus stands around{" "}
+            <strong>{targetPlace}</strong> on Google Maps.
+          </p>
+          <div className="transport-hub-links">
+            <a
+              href={airportMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transport-card-link"
+            >
+              <ExternalLink size={14} />
+              Nearest Airports
+            </a>
+            <a
+              href={railMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transport-card-link"
+            >
+              <ExternalLink size={14} />
+              Nearest Railway Stations
+            </a>
+            <a
+              href={busStandMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transport-card-link"
+            >
+              <ExternalLink size={14} />
+              Nearest Bus Stands
+            </a>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-function ActivitiesTab({ region, onAdd }) {
+function ActivitiesTab({ region, district, itineraryDays = [], onAdd }) {
   const activities = region.activities || [];
+  const cityOptions = useMemo(() => {
+    const list = [];
+    if (district && district !== "All") list.push(district);
+    (region.places || []).forEach((p) => {
+      if (p && !list.some((x) => x.toLowerCase() === p.toLowerCase())) {
+        list.push(p);
+      }
+    });
+    if (list.length === 0) list.push(region.capital || region.name);
+    return list;
+  }, [district, region.places, region.capital, region.name]);
+
+  const [selectedCity, setSelectedCity] = useState(cityOptions[0]);
+  const [targetDay, setTargetDay] = useState(itineraryDays[0]?.day || 1);
+  const [liveAttractions, setLiveAttractions] = useState([]);
+  const [mapsAllUrl, setMapsAllUrl] = useState("");
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [liveError, setLiveError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(12);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    setSelectedCity(cityOptions[0]);
+    setCategoryFilter("All");
+    setSearchTerm("");
+    setVisibleCount(12);
+  }, [cityOptions]);
+
+  useEffect(() => {
+    if (!itineraryDays.some((d) => d.day === targetDay)) {
+      setTargetDay(itineraryDays[0]?.day || 1);
+    }
+  }, [itineraryDays, targetDay]);
+
+  useEffect(() => {
+    let active = true;
+    const city = selectedCity || cityOptions[0];
+    if (!city) return;
+
+    setLoadingLive(true);
+    setLiveError("");
+
+    fetchLivePlaces({
+      place: city,
+      state: region.name,
+      type: "activity",
+    })
+      .then((data) => {
+        if (!active) return;
+        setLiveAttractions(data.places || []);
+        setMapsAllUrl(data.googleMapsAllUrl || "");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLiveAttractions([]);
+        setLiveError(
+          err.message || "Unable to load live attractions right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingLive(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedCity, region.name, cityOptions, reloadTick]);
+
+  const categoryOptions = useMemo(() => {
+    const counts = new Map();
+    liveAttractions.forEach((item) => {
+      const cat = item.category || "Attraction";
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    return ["All", ...Array.from(counts.keys())];
+  }, [liveAttractions]);
+
+  const filteredLiveAttractions = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return liveAttractions.filter((item) => {
+      const catOk =
+        categoryFilter === "All" || item.category === categoryFilter;
+      const textOk =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.address || "").toLowerCase().includes(q) ||
+        (item.category || "").toLowerCase().includes(q);
+      return catOk && textOk;
+    });
+  }, [liveAttractions, searchTerm, categoryFilter]);
+
+  const fallbackMapsUrl =
+    mapsAllUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `tourist attractions and things to do in ${selectedCity}, ${region.name}`
+    )}`;
 
   return (
     <section className="tab-pane activities-workspace">
-      <div className="pane-intro">
+      <div className="pane-intro activities-intro-row">
         <div>
-          <h2>Top Experiences & Sightseeing in {region.name}</h2>
+          <h2>Top Experiences &amp; Sightseeing in {region.name}</h2>
           <p>
-            Tickets, heritage tours, adventure activities, and nature excursions
+            Signature activities &amp; live attractions — pick a day and add
+            directly to your itinerary.
           </p>
         </div>
+        {itineraryDays.length > 0 && (
+          <label className="activities-day-picker">
+            <span>Add to:</span>
+            <select
+              value={targetDay}
+              onChange={(e) => setTargetDay(Number(e.target.value))}
+            >
+              {itineraryDays.map((d) => (
+                <option key={d.day} value={d.day}>
+                  Day {d.day}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="activities-grid">
@@ -2190,23 +3351,203 @@ function ActivitiesTab({ region, onAdd }) {
             <div className="activity-top">
               <span className="activity-category">{act.category}</span>
               <strong className="activity-cost">
-                â‚¹{currency.format(act.cost)}
-                <small>/ person</small>
+                ₹{currency.format(act.cost)}
+                <small>/ person (est.)</small>
               </strong>
             </div>
             <h3>{act.title}</h3>
             <p>
-              Guided entry and priority pass included with the itinerary plan.
+              Estimated ticket/activity cost — verify current entry fees &amp;
+              timings locally before booking.
             </p>
             <button
               type="button"
               className="add-activity-btn"
-              onClick={() => onAdd(act)}
+              onClick={() => onAdd(act, targetDay)}
             >
-              <Plus size={16} /> Add to Itinerary
+              <Plus size={16} /> Add to Day {targetDay}
             </button>
           </article>
         ))}
+      </div>
+
+      {/* LIVE TOURIST ATTRACTIONS */}
+      <div className="live-places-section">
+        <div className="live-places-header">
+          <div>
+            <h3>
+              <Compass size={19} /> All Sightseeing &amp; Attractions in{" "}
+              {selectedCity}
+            </h3>
+            <p>
+              Real-time directory via OpenStreetMap • Open Google Maps for live
+              timings, tickets &amp; reviews.
+            </p>
+          </div>
+          <a
+            href={fallbackMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="live-maps-all-btn"
+          >
+            <ExternalLink size={15} />
+            View All on Google Maps
+          </a>
+        </div>
+
+        <div className="live-city-pills" aria-label="Choose city">
+          {cityOptions.map((city) => (
+            <button
+              key={city}
+              type="button"
+              className={`live-pill ${selectedCity === city ? "active" : ""}`}
+              onClick={() => {
+                setSelectedCity(city);
+                setCategoryFilter("All");
+                setVisibleCount(12);
+              }}
+            >
+              {city}
+            </button>
+          ))}
+        </div>
+
+        <div className="live-toolbar">
+          <div className="live-search-box">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder={`Search forts, temples, museums or viewpoints in ${selectedCity}...`}
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setVisibleCount(12);
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="live-refresh-btn"
+            onClick={() => setReloadTick((t) => t + 1)}
+            disabled={loadingLive}
+          >
+            <RefreshCw size={14} className={loadingLive ? "live-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+
+        {categoryOptions.length > 2 && (
+          <div className="live-category-pills">
+            {categoryOptions.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className={`live-pill small ${
+                  categoryFilter === cat ? "active" : ""
+                }`}
+                onClick={() => {
+                  setCategoryFilter(cat);
+                  setVisibleCount(12);
+                }}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loadingLive ? (
+          <div className="live-state-box">
+            <LoaderCircle size={24} className="live-spin" />
+            <span>Loading real attractions in {selectedCity}...</span>
+          </div>
+        ) : liveError ? (
+          <div className="live-state-box error">
+            <span>{liveError}</span>
+            <a
+              href={fallbackMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="live-maps-inline-link"
+            >
+              Open Google Maps instead
+            </a>
+          </div>
+        ) : filteredLiveAttractions.length === 0 ? (
+          <div className="live-state-box">
+            <span>
+              No matching attractions found in OpenStreetMap for {selectedCity}.
+            </span>
+            <a
+              href={fallbackMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="live-maps-inline-link"
+            >
+              Browse all attractions on Google Maps
+            </a>
+          </div>
+        ) : (
+          <>
+            <p className="live-result-count">
+              Showing {Math.min(visibleCount, filteredLiveAttractions.length)}{" "}
+              of {filteredLiveAttractions.length} attractions in {selectedCity}
+            </p>
+            <div className="live-places-grid">
+              {filteredLiveAttractions.slice(0, visibleCount).map((spot) => (
+                <article key={spot.id} className="live-place-card">
+                  <div className="live-place-top">
+                    <span className="live-cat-badge">{spot.category}</span>
+                  </div>
+                  <h4>{spot.name}</h4>
+                  <p className="live-place-address">
+                    <MapPin size={13} /> {spot.address}
+                  </p>
+                  {spot.openingHours && (
+                    <div className="live-meta-links">
+                      <span>{spot.openingHours}</span>
+                    </div>
+                  )}
+                  <div className="live-card-actions">
+                    <button
+                      type="button"
+                      className="select-stay-btn"
+                      onClick={() =>
+                        onAdd(
+                          { title: spot.name, category: spot.category, cost: 0 },
+                          targetDay
+                        )
+                      }
+                    >
+                      + Day {targetDay}
+                    </button>
+                    <a
+                      href={spot.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="live-action-link"
+                    >
+                      <ExternalLink size={13} />
+                      Map
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {filteredLiveAttractions.length > visibleCount && (
+              <div className="live-show-more-wrap">
+                <button
+                  type="button"
+                  className="live-show-more-btn"
+                  onClick={() => setVisibleCount((c) => c + 12)}
+                >
+                  Show More ({filteredLiveAttractions.length - visibleCount}{" "}
+                  remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </section>
   );
@@ -2241,11 +3582,15 @@ function BudgetTab({
                 (budgetItems[0]?.share || 40) +
                 (budgetItems[1]?.share || 20) +
                 (budgetItems[2]?.share || 25),
-              "--purple": 95,
+              "--purple":
+                (budgetItems[0]?.share || 40) +
+                (budgetItems[1]?.share || 20) +
+                (budgetItems[2]?.share || 25) +
+                (budgetItems[3]?.share || 10),
             }}
           >
             <div>
-              <strong>â‚¹{currency.format(budget)}</strong>
+              <strong>₹{currency.format(budget)}</strong>
               <span>Total Budget</span>
             </div>
           </div>
@@ -2257,7 +3602,7 @@ function BudgetTab({
                   {item.title} {item.subtitle && `(${item.subtitle})`}
                 </span>
                 <strong>
-                  â‚¹{currency.format(item.value)} ({item.share}%)
+                  ₹{currency.format(item.value)} ({item.share}%)
                 </strong>
               </div>
             ))}
@@ -2280,10 +3625,10 @@ function BudgetTab({
           </p>
           <dl>
             <dt>Total Estimated Cost</dt>
-            <dd>â‚¹{currency.format(totalEstimated)}</dd>
+            <dd>₹{currency.format(totalEstimated)}</dd>
             <dt>{remaining >= 0 ? "Remaining Budget" : "Over Budget"}</dt>
             <dd className={remaining >= 0 ? "positive" : "negative"}>
-              {remaining >= 0 ? "â‚¹" : "-â‚¹"}
+              {remaining >= 0 ? "₹" : "-₹"}
               {currency.format(Math.abs(remaining))}
             </dd>
           </dl>
@@ -2294,7 +3639,7 @@ function BudgetTab({
         <div>
           <strong>Budget Usage</strong>
           <span>
-            â‚¹{currency.format(totalEstimated)} of â‚¹{currency.format(budget)} used
+            ₹{currency.format(totalEstimated)} of ₹{currency.format(budget)} used
           </span>
         </div>
         <div className="usage-meter">
@@ -2329,13 +3674,13 @@ function BudgetTab({
           <div>
             <strong>Budget Alert!</strong>
             <span>
-              Your trip is â‚¹{currency.format(Math.abs(remaining))} over your
+              Your trip is ₹{currency.format(Math.abs(remaining))} over your
               target budget.
             </span>
           </div>
           <div>
             <span>Over Budget</span>
-            <b>â‚¹{currency.format(Math.abs(remaining))}</b>
+            <b>₹{currency.format(Math.abs(remaining))}</b>
           </div>
           <button type="button" onClick={onOptimize}>
             Optimize My Budget
@@ -2414,7 +3759,7 @@ function OverviewTab({
               color: "#184528",
             }}
           >
-            <strong>âœ¨ Custom AI Travel Focus:</strong> {customPrompt}
+            <strong>✨ Custom AI Travel Focus:</strong> {customPrompt}
           </div>
         )}
 
@@ -2437,7 +3782,7 @@ function OverviewTab({
           </div>
           <div className="meta-card">
             <span className="meta-label">Total Budget</span>
-            <strong>â‚¹{currency.format(budget)}</strong>
+            <strong>₹{currency.format(budget)}</strong>
           </div>
           <div className="meta-card">
             <span className="meta-label">Duration</span>
@@ -2460,9 +3805,9 @@ function OverviewTab({
         </h3>
         <div className="packing-list">
           {packingTips.map((tip, idx) => (
-            <div key={idx} className="packing-item">
-              <input type="checkbox" id={`pack-${idx}`} defaultChecked />
-              <label htmlFor={`pack-${idx}`}>{tip}</label>
+            <div key={`${region.id}-${idx}`} className="packing-item">
+              <input type="checkbox" id={`pack-${region.id}-${idx}`} defaultChecked />
+              <label htmlFor={`pack-${region.id}-${idx}`}>{tip}</label>
             </div>
           ))}
         </div>
@@ -2552,11 +3897,11 @@ function BudgetCategory({ item, onView }) {
           <small>({item.subtitle})</small>
         </span>
       </div>
-      <b>â‚¹{currency.format(item.value)}</b>
+      <b>₹{currency.format(item.value)}</b>
       <p>{item.detail}</p>
       <p>{item.note}</p>
       <button type="button" onClick={onView}>
-        View Details â†’
+        View Details →
       </button>
     </article>
   );
@@ -2587,7 +3932,7 @@ function RecommendationBlock({
       <div className="side-heading">
         <h2>{title}</h2>
         <button type="button" onClick={onViewAll}>
-          View All â†’
+          View All →
         </button>
       </div>
       {items.map((item) => {
@@ -2611,7 +3956,7 @@ function RecommendationBlock({
             <div>
               <strong>{item.name}</strong>
               <p>
-                <span>â˜…</span>
+                <span>★</span>
                 {item.rating}
                 {item.reviews ? ` (${item.reviews} reviews)` : ""}
               </p>
@@ -2619,7 +3964,7 @@ function RecommendationBlock({
             </div>
             <aside>
               {isSelected ? (
-                <b style={{ color: "#1f6f43" }}>âœ“ Selected</b>
+                <b style={{ color: "#1f6f43" }}>✓ Selected</b>
               ) : (
                 <b>{item.type}</b>
               )}
@@ -2637,7 +3982,7 @@ function FoodRecommendationBlock({ title, items, onViewAll }) {
       <div className="side-heading">
         <h2>{title}</h2>
         <button type="button" onClick={onViewAll}>
-          View All â†’
+          View All →
         </button>
       </div>
       {items.map((item, idx) => (
@@ -2645,7 +3990,7 @@ function FoodRecommendationBlock({ title, items, onViewAll }) {
           <div>
             <strong>{item.name}</strong>
             <p>
-              <span>â˜…</span>
+              <span>★</span>
               {item.rating}
             </p>
             <small>{item.price}</small>
@@ -2657,6 +4002,82 @@ function FoodRecommendationBlock({ title, items, onViewAll }) {
       ))}
     </section>
   );
+}
+
+function renderCoPilotInline(text, keyPrefix) {
+  const parts = String(text).split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={`${keyPrefix}-b-${i}`}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return <em key={`${keyPrefix}-i-${i}`}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
+function renderCoPilotText(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const elements = [];
+  let listItems = [];
+
+  const flushList = (key) => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`list-${key}`} className="copilot-md-list">
+          {listItems}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      flushList(idx);
+      return;
+    }
+
+    if (/^---+$/.test(trimmed)) {
+      flushList(idx);
+      elements.push(<hr key={`hr-${idx}`} className="copilot-md-hr" />);
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+    if (headingMatch) {
+      flushList(idx);
+      elements.push(
+        <h4 key={`h-${idx}`} className="copilot-md-heading">
+          {renderCoPilotInline(headingMatch[1], `h-${idx}`)}
+        </h4>
+      );
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^(?:[-*•]|\d+\.)\s+(.*)$/);
+    if (bulletMatch) {
+      listItems.push(
+        <li key={`li-${idx}`}>
+          {renderCoPilotInline(bulletMatch[1], `li-${idx}`)}
+        </li>
+      );
+      return;
+    }
+
+    flushList(idx);
+    elements.push(
+      <p key={`p-${idx}`} className="copilot-md-paragraph">
+        {renderCoPilotInline(trimmed, `p-${idx}`)}
+      </p>
+    );
+  });
+
+  flushList("end");
+  return elements;
 }
 
 export default AIPlanner;

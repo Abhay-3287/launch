@@ -17,6 +17,9 @@ import RequestDestination from "./pages/RequestDestination";
 import Dashboard from "./pages/Dashboard";
 import Admin from "./pages/Admin";
 import TravelTransport from "./pages/TravelTransport";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
+import NearbyRadius from "./pages/NearbyRadius";
 
 function App() {
   return (
@@ -77,6 +80,7 @@ function App() {
 
         <Route path="/transport" element={<TravelTransport />} />
         <Route path="/explore" element={<Explore />} />
+        <Route path="/nearby" element={<NearbyRadius />} />
         <Route path="/destination/:id" element={<DestinationDetails />} />
         <Route path="/category/:categoryKey" element={<CategoryDetail />} />
         <Route path="/category" element={<CategoryDetail />} />
@@ -86,6 +90,8 @@ function App() {
         <Route path="/traveller-diaries" element={<TravellerDiaries />} />
         <Route path="/diaries" element={<TravellerDiaries />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
       </Routes>
     </AuthProvider>
   );

@@ -106,11 +106,6 @@ export default function Admin() {
     }
   };
 
-  useEffect(() => {
-    loadDestinations();
-  }, []);
-
-
   const loadDestinationRequests = async () => {
     setRequestsLoading(true);
     setError("");
@@ -141,6 +136,11 @@ export default function Admin() {
       setAgenciesLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadDestinations();
+    loadTransportAgencies();
+  }, []);
 
   // Automatically check for new destination requests every 30 seconds.
   useEffect(() => {
@@ -341,10 +341,14 @@ export default function Admin() {
         category: form.category,
         location: {
           address: form.address.trim(),
-          coordinates: {
-            lat: form.lat === "" ? null : Number(form.lat),
-            lng: form.lng === "" ? null : Number(form.lng),
-          },
+          ...(form.lat !== "" || form.lng !== ""
+            ? {
+                coordinates: {
+                  lat: form.lat === "" ? undefined : Number(form.lat),
+                  lng: form.lng === "" ? undefined : Number(form.lng),
+                },
+              }
+            : {}),
         },
         images: form.images
           .split("\n")
@@ -524,6 +528,10 @@ export default function Admin() {
           <button
             type="button"
             onClick={async () => {
+              if (typeof Notification === "undefined") {
+                setError("Browser notifications are not supported in this browser.");
+                return;
+              }
               const permission = await Notification.requestPermission();
               if (permission === "granted") {
                 setSuccess("Browser notifications enabled successfully.");
@@ -538,7 +546,9 @@ export default function Admin() {
           >
             <span className="flex items-center gap-2">
               <Bell size={17} />
-              {Notification.permission === "granted" ? "Notifications Enabled" : "Enable Notifications"}
+              {typeof Notification !== "undefined" && Notification.permission === "granted"
+                ? "Notifications Enabled"
+                : "Enable Notifications"}
             </span>
           </button>
 
@@ -701,7 +711,7 @@ export default function Admin() {
 
                           <p className="mt-1 text-sm text-slate-500">
                             {destination.district}, {destination.state}
-                            {" Ã‚Â· "}
+                            {" · "}
                             {destination.category}
                           </p>
 
@@ -794,7 +804,7 @@ export default function Admin() {
                           {request.name}
                         </h3>
                         <p className="text-sm text-slate-500">
-                          {request.category} Â· {request.district}, {request.state}
+                          {request.category} · {request.district}, {request.state}
                         </p>
                       </div>
                       <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">
@@ -1191,7 +1201,7 @@ export default function Admin() {
                     value={form.entryFee}
                     onChange={updateField}
                     className={inputClass}
-                    placeholder="e.g. Free / Ã¢â€šÂ¹50"
+                    placeholder="e.g. Free / ₹50"
                   />
                 </div>
 

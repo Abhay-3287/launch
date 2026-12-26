@@ -339,7 +339,7 @@ function Home() {
             title="Nearby Radius"
             text="Find places nearby and see what fits."
             className="orange"
-            onClick={() => navigate("/explore")}
+            onClick={() => navigate("/nearby")}
           />
 
           <FeatureCard
@@ -378,7 +378,7 @@ function Home() {
 
             <h2>
               Stories & Photos from Travellers
-              <span> â™¥</span>
+              <span> ♥</span>
             </h2>
 
             <p>
@@ -616,34 +616,33 @@ function FeatureCard({
   title,
   text,
   className,
+  onClick,
 }) {
   return (
-    <div className={`feature-card ${className}`}>
-
+    <div
+      className={`feature-card ${className}`}
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
+    >
       <div className="feature-icon">
         {icon}
       </div>
 
       <div className="feature-content">
-
-        <h3>
-          {title}
-        </h3>
-
-        <p>
-          {text}
-        </p>
-
+        <h3>{title}</h3>
+        <p>{text}</p>
       </div>
 
-      <button
-        type="button"
-        className="feature-arrow"
-        aria-label={`${title} details`}
-      >
+      <span className="feature-arrow" aria-hidden="true">
         <ArrowRight size={17} />
-      </button>
-
+      </span>
     </div>
   );
 }
@@ -785,5 +784,6 @@ function StatCard({
 // =====================================================
 
 export default Home;
+
 
 

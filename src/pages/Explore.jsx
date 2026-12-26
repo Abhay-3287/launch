@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -80,7 +80,7 @@ function Explore() {
 
   // Load verified and published destinations from backend
   useEffect(() => {
-    let active = true;
+    let active = true; 
 
     fetchPublicDestinations()
       .then((items) => {
@@ -197,7 +197,8 @@ const filteredDestinations = useMemo(() => {
 
     const districtMatch =
       selectedDistrict === "All" ||
-      String(destinationDistrict || "").toLowerCase() === String(selectedDistrict || "").toLowerCase();
+      String(destinationDistrict || "").toLowerCase() ===
+        String(selectedDistrict || "").toLowerCase();
 
     // City pill match
     const cityMatch =
@@ -228,6 +229,7 @@ const filteredDestinations = useMemo(() => {
     );
   });
 }, [
+  allDestinations,
   selectedState,
   selectedDistrict,
   selectedCity,
@@ -316,7 +318,7 @@ const toggleFavorite = (id) => {
         <div className="explore-hero-content">
           <span className="hero-tag">
             <Sparkles size={13} style={{ marginRight: 6 }} />
-            EXPLORE 36 STATES & UNION TERRITORIES â€¢ 150+ CITIES
+            EXPLORE 36 STATES & UNION TERRITORIES • 150+ CITIES
           </span>
 
           <h1>
@@ -380,7 +382,7 @@ const toggleFavorite = (id) => {
                   setSelectedDistrict("All");
                 }}
               >
-                <option value="All India">ðŸ‡®ðŸ‡³ All India (Top Destinations)</option>
+                <option value="All India">🇮🇳 All India (Top Destinations)</option>
 
                 <optgroup label="States (28)">
                   {allStatesList.map((state) => (
@@ -551,7 +553,7 @@ const toggleFavorite = (id) => {
           {/* SECTION HEADER */}
           <div className="destinations-header-bar">
             <div>
-              <span className="step-counter-tag">STEP 03 â€¢ EXPLORE CITIES</span>
+              <span className="step-counter-tag">STEP 03 • EXPLORE CITIES</span>
               <h2>
                 {selectedState === "All India"
                   ? "Popular Cities across India"
@@ -640,7 +642,8 @@ const toggleFavorite = (id) => {
                         loading="lazy"
                         onError={(e) => {
                           // Fallback in case unsplash query is blocked
-                          e.target.src =
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src =
                             "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80";
                         }}
                       />
@@ -748,7 +751,7 @@ const toggleFavorite = (id) => {
                     <span className="food-tag">{food.tag}</span>
                     <strong>{food.name}</strong>
                     <div className="food-meta">
-                      <span>Rating: â­ {food.rating}</span>
+                      <span>Rating: ⭐ {food.rating}</span>
                       <span>{food.price}</span>
                     </div>
                   </div>
@@ -856,9 +859,6 @@ const toggleFavorite = (id) => {
 }
 
 export default Explore;
-
-
-
 
 
 
